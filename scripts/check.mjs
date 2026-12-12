@@ -114,6 +114,11 @@ for (const path of present) {
 }
 for (const path of expected.keys()) if (!present.includes(path)) fail(`${KIT}/${path} is missing.`)
 
+// The page shows no credit, so the kit's MIT licence travels with the site's files instead.
+if (read('public/licenses/liquid-glass-ui.txt') !== read(`${KIT}/LICENSE`)) {
+  fail("public/licenses/liquid-glass-ui.txt must be an exact copy of the kit's LICENSE.")
+}
+
 // ---------- 4. The build ----------
 
 if (!existsSync(join(root, 'dist/index.html'))) {
@@ -124,7 +129,7 @@ if (!existsSync(join(root, 'dist/index.html'))) {
   for (const [, path] of html.matchAll(/(?:src|href)="\.\/([^"#?]+)"/g)) {
     if (!existsSync(join(root, 'dist', path))) fail(`dist/index.html loads ./${path}, which the build lacks.`)
   }
-  for (const path of ['site-config.js', 'assets/john-von-640.jpg', 'assets/tsotne-photo-640.jpg']) {
+  for (const path of ['site-config.js', 'assets/john-von-640.jpg', 'assets/tsotne-photo-640.jpg', 'licenses/liquid-glass-ui.txt']) {
     if (!existsSync(join(root, 'dist', path))) fail(`dist/${path} is missing.`)
   }
   if (html.includes('—')) fail('dist/index.html contains an em dash.')

@@ -41,6 +41,7 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 | `public/site-config.js` | The live site's `site-config.js` keys, plus `siteUrl` |
 | `src/components/liquid-glass/` | Liquid Glass UI at commit 476bd84, copied unchanged (MIT, its LICENSE inside) |
 | `scripts/check.mjs` | The checks; `scripts/liquid-glass.sha256` proves the kit's files are unchanged |
+| `public/licenses/liquid-glass-ui.txt` | The kit's MIT licence, published with the site's files |
 | `.github/workflows/pages.yml` | Build, check and publish on every push to `main` |
 
 ## How it publishes
@@ -89,5 +90,7 @@ Settings → Pages → Unpublish site, or delete the repository (Settings → Da
 ## Credits
 
 Glass components: Liquid Glass UI by Bilal Abdullah Gürşen, MIT licence, copied unchanged
-from https://github.com/bilalgursen/liquid-glass at commit 476bd84 (December 9, 2026).
+from https://github.com/bilalgursen/liquid-glass at commit 476bd84 (December 9, 2026). The page
+itself shows no credit; the licence text ships with the site's files at `licenses/liquid-glass-ui.txt`,
+which is what the MIT licence asks of a copy. Keep that file when the page moves.
 Built with React 19, Tailwind CSS 4 and Vite.

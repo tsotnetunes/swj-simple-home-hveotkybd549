@@ -182,6 +182,3 @@ See the full site
 
 <!-- copy:footer.preview_note -->
 A preview for John and Tsotne, not the live site.
-
-<!-- copy:footer.credit -->
-Glass by Liquid Glass UI (MIT)

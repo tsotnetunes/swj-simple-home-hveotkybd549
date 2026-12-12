@@ -322,9 +322,6 @@ export default function App() {
           </p>
           <p className="footer-links">
             <a href={site('/')}>{t('footer.full_site')}</a>
-            <a href="https://github.com/bilalgursen/liquid-glass" target="_blank" rel="noopener noreferrer">
-              {t('footer.credit')}
-            </a>
           </p>
         </div>
       </footer>
