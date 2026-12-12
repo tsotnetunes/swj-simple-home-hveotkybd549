@@ -77,6 +77,11 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
+
+  /* no single word left alone on a paragraph's last line */
+  p {
+    text-wrap: pretty;
+  }
 }
 
 /* ---------- the page's own parts: unlayered on purpose. React puts the kit's own little
