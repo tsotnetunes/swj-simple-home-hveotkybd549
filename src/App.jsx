@@ -125,6 +125,10 @@ export default function App() {
 
   useEffect(() => {
     setupAnalytics()
+    // A link to a part of the page (…/#book) arrives before React has drawn that part:
+    // go there once it exists, as a static page would.
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    if (id) document.getElementById(id)?.scrollIntoView()
   }, [])
 
   const pick = (value) => {
