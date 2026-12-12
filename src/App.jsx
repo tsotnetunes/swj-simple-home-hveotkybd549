@@ -119,6 +119,8 @@ function BookButton({ placement, size = 'lg' }) {
 export default function App() {
   const [theme, setTheme] = useTheme()
   const [answer, setAnswer] = useState(ANSWERS[0])
+  // the answer fades in when the visitor picks one, not on the first paint
+  const [picked, setPicked] = useState(false)
   const tabSize = useTabSize()
 
   useEffect(() => {
@@ -128,6 +130,7 @@ export default function App() {
   const pick = (value) => {
     if (!value) return
     setAnswer(value)
+    setPicked(true)
     track('answer_selected', { answer: value })
   }
 
@@ -179,7 +182,7 @@ export default function App() {
 
             <GlassCard className="answer-card">
               <div aria-live="polite">
-                <div className="answer-copy" key={answer}>
+                <div className={picked ? 'answer-copy is-picked' : 'answer-copy'} key={answer}>
                   <h2>{rich(`answer.${answer}.heading`)}</h2>
                   <p>{rich(`answer.${answer}.body`)}</p>
                 </div>

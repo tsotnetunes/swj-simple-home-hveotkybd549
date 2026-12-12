@@ -242,7 +242,7 @@
   text-align: left;
 }
 
-.answer-copy {
+.answer-copy.is-picked {
   animation: answer-in 260ms ease-out both;
 }
 
@@ -279,7 +279,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .answer-copy {
+  .answer-copy.is-picked {
     animation: none;
   }
 }

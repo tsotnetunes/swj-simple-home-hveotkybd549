@@ -7,7 +7,8 @@ let started = false
 const bookingUrl = () => (window.SITE_CONFIG || {}).bookingUrl || 'https://cal.com/john-von-seggern-czdmwr/30min'
 
 // Cal.com's own inline embed, as kept in _booking.html of johnvon23/ai-services, with the
-// calendar's light or dark look following the page.
+// calendar's light or dark look following the page. The look goes through `ui` only: a
+// theme in the inline config becomes part of the calendar's address and then can't change.
 function startCalendar(theme) {
   const calLink = bookingUrl().replace(/^https:\/\/cal\.com\//, '')
   // prettier-ignore
@@ -18,10 +19,10 @@ function startCalendar(theme) {
   Cal.config.forwardQueryParams = true
   Cal.ns[NAMESPACE]('inline', {
     elementOrSelector: '#my-cal-inline-30min',
-    config: { layout: 'month_view', useSlotsViewOnSmallScreen: 'true', theme },
+    config: { layout: 'month_view', useSlotsViewOnSmallScreen: 'true' },
     calLink,
   })
-  Cal.ns[NAMESPACE]('ui', { hideEventTypeDetails: false, layout: 'month_view', theme })
+  Cal.ns[NAMESPACE]('ui', { hideEventTypeDetails: false, layout: 'month_view', theme, colorScheme: theme })
 }
 
 // The booking events of _page.js: the calendar seen, drawn, booked, or failing to load.
@@ -61,7 +62,7 @@ export function Booking({ theme, fallbackLabel }) {
 
   useEffect(() => {
     const cal = window.Cal?.ns?.[NAMESPACE]
-    if (cal) cal('ui', { theme })
+    if (cal) cal('ui', { theme, colorScheme: theme })
   }, [theme])
 
   return (
