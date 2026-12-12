@@ -77,6 +77,34 @@ function useTheme() {
   return [theme, choose]
 }
 
+/** Whether this browser draws WebGL2, the kit's glass. Its buttons, tabs, card and questions
+ *  keep a plain CSS look without it, but its Switch is drawn only in WebGL2 (commit 476bd84),
+ *  so the page shows a plain switch there instead of an empty space. */
+const canDrawGlass = (() => {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return Boolean(gl)
+  } catch (error) {
+    return false
+  }
+})()
+
+/** Light or dark, on the kit's Switch; a plain switch where WebGL2 is missing. */
+function ThemeSwitch({ checked, onChange, label }) {
+  if (canDrawGlass) {
+    return <Switch label={label} labelSide="left" checked={checked} onChange={onChange} color="#FF5A48" />
+  }
+  return (
+    <label className="plain-switch">
+      <span>{label}</span>
+      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}>
+        <span aria-hidden="true" />
+      </button>
+    </label>
+  )
+}
+
 /** The answer tabs: the 48 px touch row where it fits, one size down on narrow phones, as the
  *  kit's own demo does (a control is never scaled). Tune the widths here if a label changes. */
 const TAB_SIZES = [
@@ -151,12 +179,10 @@ export default function App() {
           </a>
           <span className="preview-pill">{t('header.preview')}</span>
           <div className="header-actions">
-            <Switch
+            <ThemeSwitch
               label={t('header.theme')}
-              labelSide="left"
               checked={theme === 'dark'}
               onChange={(on) => setTheme(on ? 'dark' : 'light')}
-              color="#FF5A48"
             />
             <span className="header-cta">
               <BookButton placement="header" size="md" />
