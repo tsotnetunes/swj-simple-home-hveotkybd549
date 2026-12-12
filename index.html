@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>%PAGE_TITLE%</title>
+<meta name="description" content="%PAGE_DESCRIPTION%">
+<!-- A test page: kept out of search engines. Remove this line when it goes live. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<script>
+  // Before the first paint: the visitor's saved choice, else the device's setting.
+  (function () {
+    var theme;
+    try { theme = localStorage.getItem('swj-theme'); } catch (e) {}
+    if (theme !== 'light' && theme !== 'dark') {
+      theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
+<script src="./site-config.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<noscript>This page needs JavaScript. The full site is at <a href="https://systemswithjudgment.com/">systemswithjudgment.com</a>.</noscript>
+<script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

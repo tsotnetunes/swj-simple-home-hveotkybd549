@@ -1,0 +1,3 @@
+# A test page: nothing here should be indexed.
+User-agent: *
+Disallow: /
