@@ -729,12 +729,12 @@
   object-position: top;
 }
 
-.shot-dark,
-[data-theme='dark'] .shot-light {
+.version-shot .shot-dark,
+[data-theme='dark'] .version-shot .shot-light {
   display: none;
 }
 
-[data-theme='dark'] .shot-dark {
+[data-theme='dark'] .version-shot .shot-dark {
   display: block;
 }
 
