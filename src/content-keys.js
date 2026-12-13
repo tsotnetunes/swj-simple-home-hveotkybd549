@@ -1,6 +1,7 @@
-// The repeated parts of the page. Their words are in content/home.md under these names;
-// scripts/check.mjs uses the same lists to prove every word the page asks for exists.
-export const ANSWERS = ['leads', 'support', 'reports', 'admin']
+// The repeated parts of the page. Their words are in content/home.md under these names, and
+// a version in content/versions/ may replace any of them. scripts/check.mjs uses the same
+// lists to prove every word the page asks for exists.
+export const ANSWERS = [1, 2, 3, 4]
 export const STEPS = ['step_1', 'step_2', 'step_3']
 export const FAQ = [1, 2, 3]
 
@@ -9,3 +10,25 @@ export const repeatedKeys = () => [
   ...STEPS.flatMap((s) => [`how.${s}.heading`, `how.${s}.when`, `how.${s}.body`]),
   ...FAQ.flatMap((n) => [`faq.question_${n}`, `faq.answer_${n}`]),
 ]
+
+// What makes a version its own page: it must say all of these itself.
+export const VERSION_MUST_SET = [
+  'meta.name',
+  'meta.buyer',
+  'meta.product',
+  'page.title',
+  'page.description',
+  'hero.heading',
+  'hero.sub',
+  'hero.question',
+  ...ANSWERS.flatMap((a) => [`answer.${a}.label`, `answer.${a}.heading`, `answer.${a}.body`]),
+  'proof.heading',
+  'proof.lead',
+  'book.body',
+]
+
+// Keys a version may add that the control does not have.
+export const VERSION_ONLY = ['proof.more']
+
+// The four answers share one row on a phone: this many letters in total, at most.
+export const ANSWER_LETTERS = 24

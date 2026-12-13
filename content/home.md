@@ -1,11 +1,25 @@
-# One-question homepage
+# One-question homepage: the control, and the words every version shares
 
 <!--
 Every word on the page lives here, in the same format as index.md in
 johnvon23/ai-services: a `copy:` marker, then the text, then a blank line.
 *Text between single asterisks* is shown in italics. No em dashes.
 Edit this file on GitHub and the page rebuilds itself.
+
+This file is the control page (version 0). Each file in content/versions/ is one focused
+version: it repeats only the keys it changes and takes the rest from here.
 -->
+
+## About this version (shown on the compare page only)
+
+<!-- copy:meta.name -->
+Control
+
+<!-- copy:meta.buyer -->
+Any small team
+
+<!-- copy:meta.product -->
+The work that eats your week, automated inside the tools you already use
 
 <!-- copy:page.title -->
 What if your team got three times as much done? | Systems with Judgment
@@ -41,40 +55,40 @@ We find the work that eats your week and automate it inside the tools you alread
 <!-- copy:hero.question -->
 Where does your week go?
 
-<!-- copy:answer.leads.label -->
+<!-- copy:answer.1.label -->
 Leads
 
-<!-- copy:answer.leads.heading -->
+<!-- copy:answer.1.heading -->
 Every new lead gets a reply in minutes.
 
-<!-- copy:answer.leads.body -->
+<!-- copy:answer.1.body -->
 Each inquiry, call booking or abandoned cart gets a drafted, personal reply. You approve it, it goes out, and your CRM logs it.
 
-<!-- copy:answer.support.label -->
+<!-- copy:answer.2.label -->
 Support
 
-<!-- copy:answer.support.heading -->
+<!-- copy:answer.2.heading -->
 Repeat questions get drafted answers.
 
-<!-- copy:answer.support.body -->
+<!-- copy:answer.2.body -->
 Drafts come from your own policies and past replies. Your team checks each one before it is sent.
 
-<!-- copy:answer.reports.label -->
+<!-- copy:answer.3.label -->
 Reports
 
-<!-- copy:answer.reports.heading -->
+<!-- copy:answer.3.heading -->
 Your numbers arrive every Monday.
 
-<!-- copy:answer.reports.body -->
+<!-- copy:answer.3.body -->
 One message with the figures from your store, your CRM and your ads, ready before you log in.
 
-<!-- copy:answer.admin.label -->
+<!-- copy:answer.4.label -->
 Admin
 
-<!-- copy:answer.admin.heading -->
+<!-- copy:answer.4.heading -->
 Your tools stay in step.
 
-<!-- copy:answer.admin.body -->
+<!-- copy:answer.4.body -->
 One record per customer across your store, CRM and email list. Bookings, reminders and rosters run on their own.
 
 <!-- copy:answer.note -->
@@ -117,11 +131,8 @@ Live in your tools. Then we run it, or hand it over documented.
 <!-- copy:proof.heading -->
 We run these systems in our own music school and music-tech company.
 
-<!-- copy:proof.stat -->
-45 tasks
-
-<!-- copy:proof.stat_body -->
-run every day at Futureproof, so our team of two gets about 3x as much done.
+<!-- copy:proof.lead -->
+nova
 
 <!-- copy:proof.john.name -->
 John von Seggern
@@ -182,3 +193,26 @@ See the full site
 
 <!-- copy:footer.preview_note -->
 A preview for John and Tsotne, not the live site.
+
+<!-- copy:footer.versions -->
+Compare all versions
+
+## The compare page (/versions/)
+
+<!-- copy:versions.title -->
+Ten focused versions | Systems with Judgment
+
+<!-- copy:versions.description -->
+The control and ten focused versions of the Systems with Judgment homepage, side by side.
+
+<!-- copy:versions.heading -->
+One page, ten ways to focus it.
+
+<!-- copy:versions.sub -->
+Each version sells one product to one buyer. Open any of them, then score them together.
+
+<!-- copy:versions.for -->
+For
+
+<!-- copy:versions.open -->
+Open this version

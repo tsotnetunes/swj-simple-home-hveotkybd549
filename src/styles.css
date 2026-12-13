@@ -140,8 +140,12 @@
 }
 
 @media (max-width: 359px) {
+  .header-row {
+    gap: 8px;
+  }
+
   .brand {
-    font-size: 15px;
+    font-size: 14px;
   }
 }
 
@@ -426,11 +430,16 @@
 }
 
 .stat {
-  margin: 0;
+  display: grid;
+  align-content: center;
   padding: 32px;
 }
 
-.stat strong {
+.stat-lead {
+  margin: 0;
+}
+
+.stat-lead strong {
   display: block;
   font-family: var(--font-display);
   font-size: clamp(3rem, 7vw, 4.4rem);
@@ -439,12 +448,41 @@
   letter-spacing: -0.04em;
 }
 
-.stat span {
+/* a result named in words ("The Massive manual") rather than a number */
+.stat-lead strong.is-long {
+  font-size: clamp(2.1rem, 4.4vw, 2.9rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.stat-lead span {
   display: block;
   max-width: 26rem;
   margin-top: 12px;
   color: var(--color-label-2);
   font-size: 1.1rem;
+}
+
+/* a version's two further results, under the large one */
+.stat-more {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--color-separator);
+  list-style: none;
+}
+
+.stat-more strong {
+  display: block;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.stat-more span {
+  display: block;
+  color: var(--color-label-2);
+  font-size: 15px;
 }
 
 .people {
@@ -616,4 +654,135 @@
 .calendar-fallback:hover {
   color: var(--color-label);
   text-decoration-color: currentColor;
+}
+
+/* ---------- /versions/: every version side by side ---------- */
+
+.compare {
+  padding: 32px 0 96px;
+}
+
+.compare h1 {
+  max-width: 18ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.compare-sub {
+  max-width: 36rem;
+  margin: 16px 0 0;
+  color: var(--color-label-2);
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+}
+
+.version-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 16px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.version-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.version-card:hover {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .version-card {
+    transition: none;
+  }
+
+  .version-card:hover {
+    transform: none;
+  }
+}
+
+/* the picture: the top of the version's page on a phone */
+.version-shot {
+  display: block;
+  aspect-ratio: 390 / 640;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-separator);
+  background: var(--field-base);
+}
+
+.version-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.shot-dark,
+[data-theme='dark'] .shot-light {
+  display: none;
+}
+
+[data-theme='dark'] .shot-dark {
+  display: block;
+}
+
+.version-text {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 20px 20px 24px;
+}
+
+.version-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-label-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.version-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #0b0b0c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.version-headline {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.version-meta {
+  color: var(--color-label-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.version-meta b {
+  color: var(--color-label);
+  font-weight: 600;
 }

@@ -5,7 +5,13 @@ const analytics = { enabled: false, ready: false, queue: [] }
 
 const settings = () => window.SITE_CONFIG || {}
 
-export function track(name, payload = {}) {
+// Every event names the version of the page it came from ("home" is the control), so one
+// analytics project can compare them.
+const page =
+  document.documentElement.dataset.version || new URLSearchParams(window.location.search).get('v') || 'home'
+
+export function track(name, details = {}) {
+  const payload = { version: page, ...details }
   try {
     window.dataLayer = window.dataLayer || []
     window.dataLayer.push({ event: name, ...payload })

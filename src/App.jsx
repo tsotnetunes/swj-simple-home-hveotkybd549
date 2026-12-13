@@ -1,36 +1,17 @@
 import { useEffect, useState } from 'react'
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
-import { Switch } from '@/components/liquid-glass/controls/Switch'
 import {
   GlassAccordion,
   GlassAccordionContent,
   GlassAccordionItem,
   GlassAccordionTrigger,
 } from '@/components/liquid-glass/glass-accordion'
-import homeText from '../content/home.md?raw'
 import { setupAnalytics, track } from './analytics.js'
 import { Booking } from './Booking.jsx'
 import { ANSWERS, FAQ, STEPS } from './content-keys.js'
-import { readCopy } from './copy.js'
-
-const copy = readCopy(homeText)
-
-/** One string of the page, by its key in content/home.md. */
-function t(key) {
-  if (!(key in copy)) throw new Error(`content/home.md has no copy key "${key}"`)
-  return copy[key]
-}
-
-/** The same, with `*words*` set in italics. */
-function rich(key) {
-  return t(key)
-    .split(/\*([^*]+)\*/)
-    .map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))
-}
-
-const config = window.SITE_CONFIG || {}
-/** A link to the full site: absolute while this page lives elsewhere, relative once it moves in. */
-const site = (path) => (config.siteUrl || '') + path
+import { listOf } from './copy.js'
+import { Header, useTheme } from './Header.jsx'
+import { file, has, rich, site, t } from './site.jsx'
 
 const LOGOS = [
   { file: 'futureproof.png', name: 'Futureproof Music School' },
@@ -40,70 +21,6 @@ const LOGOS = [
   { file: 'point-blank.svg', name: 'Point Blank' },
   { file: 'native-instruments.svg', name: 'Native Instruments' },
 ]
-
-function savedTheme() {
-  try {
-    return localStorage.getItem('swj-theme')
-  } catch (error) {
-    return null
-  }
-}
-
-/** Light or dark: the visitor's own choice, else the device's, kept on <html data-theme>. */
-function useTheme() {
-  const [theme, setTheme] = useState(() =>
-    document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
-  )
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
-  }, [theme])
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const follow = (event) => {
-      if (!savedTheme()) setTheme(event.matches ? 'dark' : 'light')
-    }
-    media.addEventListener('change', follow)
-    return () => media.removeEventListener('change', follow)
-  }, [])
-  const choose = (next) => {
-    setTheme(next)
-    try {
-      localStorage.setItem('swj-theme', next)
-    } catch (error) {
-      // the choice lasts for this visit only
-    }
-    track('theme_changed', { theme: next })
-  }
-  return [theme, choose]
-}
-
-/** Whether this browser draws WebGL2, the kit's glass. Its buttons, tabs, card and questions
- *  keep a plain CSS look without it, but its Switch is drawn only in WebGL2 (commit 476bd84),
- *  so the page shows a plain switch there instead of an empty space. */
-const canDrawGlass = (() => {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2')
-    gl?.getExtension('WEBGL_lose_context')?.loseContext()
-    return Boolean(gl)
-  } catch (error) {
-    return false
-  }
-})()
-
-/** Light or dark, on the kit's Switch; a plain switch where WebGL2 is missing. */
-function ThemeSwitch({ checked, onChange, label }) {
-  if (canDrawGlass) {
-    return <Switch label={label} labelSide="left" checked={checked} onChange={onChange} color="#FF5A48" />
-  }
-  return (
-    <label className="plain-switch">
-      <span>{label}</span>
-      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}>
-        <span aria-hidden="true" />
-      </button>
-    </label>
-  )
-}
 
 /** The answer tabs: the 48 px touch row where it fits, one size down on narrow phones, as the
  *  kit's own demo does (a control is never scaled). Tune the widths here if a label changes. */
@@ -146,7 +63,7 @@ function BookButton({ placement, size = 'lg' }) {
 
 export default function App() {
   const [theme, setTheme] = useTheme()
-  const [answer, setAnswer] = useState(ANSWERS[0])
+  const [answer, setAnswer] = useState(String(ANSWERS[0]))
   // the answer fades in when the visitor picks one, not on the first paint
   const [picked, setPicked] = useState(false)
   const tabSize = useTabSize()
@@ -163,8 +80,12 @@ export default function App() {
     if (!value) return
     setAnswer(value)
     setPicked(true)
-    track('answer_selected', { answer: value })
+    track('answer_selected', { answer: t(`answer.${value}.label`).toLowerCase() })
   }
+
+  // the results this version shows, by their ids in content/proof.md
+  const lead = t('proof.lead')
+  const more = has('proof.more') ? listOf(t('proof.more')) : []
 
   return (
     <>
@@ -172,24 +93,11 @@ export default function App() {
         {t('page.skip')}
       </a>
 
-      <header className="site-header">
-        <div className="shell header-row">
-          <a className="brand" href={site('/')}>
-            <span className="wordmark">{t('header.brand')}</span>
-          </a>
-          <span className="preview-pill">{t('header.preview')}</span>
-          <div className="header-actions">
-            <ThemeSwitch
-              label={t('header.theme')}
-              checked={theme === 'dark'}
-              onChange={(on) => setTheme(on ? 'dark' : 'light')}
-            />
-            <span className="header-cta">
-              <BookButton placement="header" size="md" />
-            </span>
-          </div>
-        </div>
-      </header>
+      <Header theme={theme} setTheme={setTheme}>
+        <span className="header-cta">
+          <BookButton placement="header" size="md" />
+        </span>
+      </Header>
 
       <main id="main">
         <section className="hero" aria-labelledby="hero-title">
@@ -206,7 +114,7 @@ export default function App() {
                 size={tabSize}
                 value={answer}
                 onValueChange={pick}
-                options={ANSWERS.map((value) => ({ value, label: t(`answer.${value}.label`) }))}
+                options={ANSWERS.map((n) => ({ value: String(n), label: t(`answer.${n}.label`) }))}
               />
             </div>
 
@@ -251,20 +159,34 @@ export default function App() {
               {t('proof.heading')}
             </h2>
             <div className="proof-grid">
-              <p className="panel stat">
-                <strong>{t('proof.stat')}</strong>
-                <span>{t('proof.stat_body')}</span>
-              </p>
+              <div className="panel stat">
+                <p className="stat-lead">
+                  <strong className={t(`result.${lead}.stat`).length > 10 ? 'is-long' : undefined}>
+                    {t(`result.${lead}.stat`)}
+                  </strong>
+                  <span>{t(`result.${lead}.body`)}</span>
+                </p>
+                {more.length > 0 && (
+                  <ul className="stat-more">
+                    {more.map((id) => (
+                      <li key={id}>
+                        <strong>{t(`result.${id}.stat`)}</strong>
+                        <span>{t(`result.${id}.body`)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               <ul className="panel people">
                 <li>
-                  <img src="./assets/john-von-640.jpg" alt="" width="56" height="56" />
+                  <img src={file('assets/john-von-640.jpg')} alt="" width="56" height="56" />
                   <span>
                     <strong>{t('proof.john.name')}</strong>
                     <span>{t('proof.john.role')}</span>
                   </span>
                 </li>
                 <li>
-                  <img src="./assets/tsotne-photo-640.jpg" alt="" width="56" height="56" />
+                  <img src={file('assets/tsotne-photo-640.jpg')} alt="" width="56" height="56" />
                   <span>
                     <strong>{t('proof.tsotne.name')}</strong>
                     <span>{t('proof.tsotne.role')}</span>
@@ -276,7 +198,7 @@ export default function App() {
             <ul className="logos">
               {LOGOS.map((logo) => (
                 <li key={logo.file}>
-                  <img src={`./assets/logos/${logo.file}`} alt={logo.name} loading="lazy" />
+                  <img src={file(`assets/logos/${logo.file}`)} alt={logo.name} loading="lazy" />
                 </li>
               ))}
             </ul>
@@ -321,6 +243,7 @@ export default function App() {
             {t('footer.copyright')} {t('footer.preview_note')}
           </p>
           <p className="footer-links">
+            <a href={file('versions/')}>{t('footer.versions')}</a>
             <a href={site('/')}>{t('footer.full_site')}</a>
           </p>
         </div>

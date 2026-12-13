@@ -2,11 +2,12 @@
   "name": "swj-simple-home",
   "private": true,
   "type": "module",
-  "description": "A one-question test version of the systemswithjudgment.com homepage, built with Liquid Glass UI.",
+  "description": "A one-question test version of the systemswithjudgment.com homepage and ten focused versions of it, built with Liquid Glass UI.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "check": "node scripts/check.mjs",
+    "shots": "node scripts/shots.cjs",
     "preview": "vite preview"
   },
   "engines": {
