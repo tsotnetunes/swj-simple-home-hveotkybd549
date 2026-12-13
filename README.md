@@ -1,13 +1,14 @@
-# One-question homepage: the control and ten focused versions (preview)
+# One-question homepage: the control, ten product versions and ten industry pages (preview)
 
 Test versions of the [systemswithjudgment.com](https://systemswithjudgment.com) homepage.
 Each asks visitors one question and answers it with the system we would build. The control
-speaks to any small team; the ten versions each sell one product to one buyer. Glass
-controls by [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass), light and dark.
+speaks to any small team. The ten product versions each sell one product; the ten industry
+pages each speak to one kind of company and offer it four of those products. Glass controls
+by [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass), light and dark.
 
 | Page | Address |
 |---|---|
-| All versions, side by side | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/versions/ |
+| All pages, side by side | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/versions/ |
 | 0. Control | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/ |
 | 1. Enrollment desk | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/v/enrollment-desk/ |
 | 2. AI tutor | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/v/ai-tutor/ |
@@ -20,6 +21,19 @@ controls by [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass), ligh
 | 9. Product education | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/v/product-education/ |
 | 10. Community | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/v/community/ |
 
+| Industry page | Address |
+|---|---|
+| 1. Music production schools | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/production-schools/ |
+| 2. DJ schools | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/dj-schools/ |
+| 3. Online course creators | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/course-creators/ |
+| 4. Music colleges | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/music-colleges/ |
+| 5. Lesson studios | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/lesson-studios/ |
+| 6. Plugin makers | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/plugin-makers/ |
+| 7. Sample pack makers | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/sample-packs/ |
+| 8. Hardware makers | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/hardware-makers/ |
+| 9. Music apps and AI startups | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/music-apps/ |
+| 10. Communities and member groups | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/communities/ |
+
 They are previews, not the live site: every page asks search engines not to index it
 (`noindex` in `index.html`, `Disallow: /` in `public/robots.txt`) and sends no analytics.
 
@@ -30,8 +44,10 @@ johnvon23/ai-services: a `<!-- copy:key -->` marker, then the text, then a blank
 
 - [`content/home.md`](content/home.md) is the control, and holds the words every version
   shares (the steps, two of the questions, the footer).
-- [`content/versions/`](content/versions) has one file per version. A file repeats only
-  the keys it changes: its headline, its question and four answers, its free offer, its proof.
+- [`content/versions/`](content/versions) has one file per product version. A file repeats
+  only the keys it changes: its headline, its question and four answers, its free offer, its proof.
+- [`content/industries/`](content/industries) has one file per industry page, in the same
+  form, plus `hero.tools`: the line about the tools that industry works in.
 - [`content/proof.md`](content/proof.md) is the list of results a page may show, each
   taken from the live site. A version names the ones it shows by id.
 
@@ -45,10 +61,11 @@ checks stop a publish that breaks a rule:
 - a version's four answer labels hold 24 letters in total at most, so they fit one row on
   a phone.
 
-## Add, remove or reorder a version
+## Add, remove or reorder a page
 
-A version is one file: `content/versions/11-your-name.md` becomes version 11 at
-`/v/your-name/`. Copy an existing file, change its words, then run
+A page is one file: `content/versions/11-your-name.md` becomes version 11 at
+`/v/your-name/`, and `content/industries/11-your-name.md` becomes industry page 11 at
+`/i/your-name/`. Every page needs its own name. Copy an existing file, change its words, then run
 `npm run build && npm run shots && npm run build` to make its picture for the compare page
 (see `scripts/shots.cjs`; it needs Playwright) and commit. Delete a file to remove its
 page. Every event a page sends carries its version's name, and the calendar passes a
@@ -71,6 +88,7 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 |---|---|
 | `content/home.md` | The control's words, and the words every version shares |
 | `content/versions/*.md` | One file per version: only the words it changes |
+| `content/industries/*.md` | One file per industry page: only the words it changes |
 | `content/proof.md` | Every result a page may show, from the live site |
 | `src/App.jsx` | A version's page: question, answer card, steps, proof, questions, calendar |
 | `src/Versions.jsx` | The compare page, `/versions/` |
@@ -91,17 +109,17 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 
 GitHub Pages, from GitHub Actions (Settings → Pages → Source: GitHub Actions). Every push to
 `main` runs `npm ci`, `npm run build` and `npm run check`, then publishes `dist/`. The build
-makes the control at `index.html`, each version at `v/<name>/index.html` and the compare
-page at `versions/index.html`; all of them load the same script and stylesheet. The build
+makes the control at `index.html`, each version at `v/<name>/index.html`, each industry page
+at `i/<name>/index.html` and the compare page at `versions/index.html`; all of them load the same script and stylesheet. The build
 uses relative paths, so the same files work at this address, in a folder of the live site,
 or at its root.
 
 ## Move the winner into johnvon23/ai-services
 
-To move one version, make it the control first: copy its keys from
-`content/versions/<file>.md` over the same keys in `content/home.md`. If the other versions
-are no longer wanted, delete `content/versions/`; the compare page then shows the control
-alone. The steps below then move the control, as before.
+To move one page, make it the control first: copy its keys from its file in
+`content/versions/` or `content/industries/` over the same keys in `content/home.md`. If the
+other pages are no longer wanted, delete the files in those two folders; the compare page
+then shows the control alone. The steps below then move the control, as before.
 
 The page was built to move without rewriting: the copy format, the `site-config.js` keys,
 the Cal.com embed, the booking button label and the analytics events are the live site's.

@@ -1,10 +1,54 @@
 import { useEffect } from 'react'
 import { setupAnalytics, track } from './analytics.js'
 import { Header, useTheme } from './Header.jsx'
-import { file, pageOf, site, t, VERSIONS } from './site.jsx'
+import { file, INDUSTRIES, pageOf, site, t, VERSIONS } from './site.jsx'
 
-/** /versions/: the control and every version side by side, each with a picture of its first
- *  screen (made by `npm run shots`), its headline, its buyer and its product. */
+/** One page's card: a picture of its first screen, its name, headline, buyer and product. */
+function Card({ v }) {
+  return (
+    <li>
+      <a
+        className="panel version-card"
+        href={pageOf(v)}
+        onClick={() => track('version_opened', { opened: v.slug })}
+      >
+        <span className="version-shot">
+          {/* both pictures are lazy: only the one for the theme in use is fetched */}
+          <img className="shot-light" src={file(`shots/${v.slug}-light.jpg`)} alt="" width="390" height="640" loading="lazy" />
+          <img className="shot-dark" src={file(`shots/${v.slug}-dark.jpg`)} alt="" width="390" height="640" loading="lazy" />
+        </span>
+        <span className="version-text">
+          <span className="version-name">
+            <span className="version-number">{v.number}</span>
+            {v.copy['meta.name']}
+          </span>
+          <strong className="version-headline">{v.copy['hero.heading']}</strong>
+          <span className="version-meta">
+            <b>{t('versions.for')}</b> {v.copy['meta.buyer']}
+          </span>
+          <span className="version-meta">{v.copy['meta.product']}</span>
+          <span className="sr-only">{t('versions.open')}</span>
+        </span>
+      </a>
+    </li>
+  )
+}
+
+function Group({ title, pages }) {
+  return (
+    <section className="compare-group">
+      <h2>{title}</h2>
+      <ol className="version-grid">
+        {pages.map((v) => (
+          <Card v={v} key={v.slug} />
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** /versions/: the control, every product version and every industry page side by side. The
+ *  pictures are made by `npm run shots`. */
 export default function Versions() {
   const [theme, setTheme] = useTheme()
 
@@ -24,35 +68,8 @@ export default function Versions() {
           <h1>{t('versions.heading')}</h1>
           <p className="compare-sub">{t('versions.sub')}</p>
 
-          <ol className="version-grid">
-            {VERSIONS.map((v) => (
-              <li key={v.slug}>
-                <a
-                  className="panel version-card"
-                  href={pageOf(v)}
-                  onClick={() => track('version_opened', { opened: v.slug })}
-                >
-                  <span className="version-shot">
-                    {/* both pictures are lazy: only the one for the theme in use is fetched */}
-                    <img className="shot-light" src={file(`shots/${v.slug}-light.jpg`)} alt="" width="390" height="640" loading="lazy" />
-                    <img className="shot-dark" src={file(`shots/${v.slug}-dark.jpg`)} alt="" width="390" height="640" loading="lazy" />
-                  </span>
-                  <span className="version-text">
-                    <span className="version-name">
-                      <span className="version-number">{v.number}</span>
-                      {v.copy['meta.name']}
-                    </span>
-                    <strong className="version-headline">{v.copy['hero.heading']}</strong>
-                    <span className="version-meta">
-                      <b>{t('versions.for')}</b> {v.copy['meta.buyer']}
-                    </span>
-                    <span className="version-meta">{v.copy['meta.product']}</span>
-                    <span className="sr-only">{t('versions.open')}</span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ol>
+          <Group title={t('versions.group_product')} pages={VERSIONS} />
+          <Group title={t('versions.group_industry')} pages={INDUSTRIES} />
         </div>
       </main>
 

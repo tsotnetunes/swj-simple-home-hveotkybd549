@@ -28,7 +28,7 @@ export const VERSION_MUST_SET = [
 ]
 
 // Keys a version may add that the control does not have.
-export const VERSION_ONLY = ['proof.more']
+export const VERSION_ONLY = ['proof.more', 'hero.tools']
 
 // The four answers share one row on a phone: this many letters in total, at most.
 export const ANSWER_LETTERS = 24

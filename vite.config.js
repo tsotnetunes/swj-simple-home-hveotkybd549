@@ -22,8 +22,9 @@ const pageHead = () => ({
   },
 })
 
-// One address per version. After the build, the control's index.html is copied to
-// v/<slug>/index.html for each file in content/versions/, and to versions/index.html for
+// One address per page. After the build, the control's index.html is copied to
+// v/<slug>/index.html for each file in content/versions/, to i/<slug>/index.html for each
+// file in content/industries/, and to versions/index.html for
 // the compare page: the same script and stylesheet, its own title and description, and on
 // <html> the version's name and the way back to the shared files.
 const versionPages = () => ({
@@ -42,10 +43,12 @@ const versionPages = () => ({
       mkdirSync(here(`./dist/${folder}/`), { recursive: true })
       writeFileSync(here(`./dist/${folder}/index.html`), html)
     }
-    for (const name of readdirSync(here('./content/versions/')).filter((file) => file.endsWith('.md'))) {
-      const { slug } = versionFromFile(name)
-      const own = readCopy(readFileSync(here(`./content/versions/${name}`), 'utf8'), name)
-      write(`v/${slug}`, slug, own['page.title'], own['page.description'])
+    for (const [source, folder] of [['versions', 'v'], ['industries', 'i']]) {
+      for (const name of readdirSync(here(`./content/${source}/`)).filter((file) => file.endsWith('.md'))) {
+        const { slug } = versionFromFile(name)
+        const own = readCopy(readFileSync(here(`./content/${source}/${name}`), 'utf8'), name)
+        write(`${folder}/${slug}`, slug, own['page.title'], own['page.description'])
+      }
     }
     write('versions', 'versions', copy['versions.title'], copy['versions.description'])
   },

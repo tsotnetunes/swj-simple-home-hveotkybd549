@@ -195,24 +195,30 @@ See the full site
 A preview for John and Tsotne, not the live site.
 
 <!-- copy:footer.versions -->
-Compare all versions
+Compare all pages
 
 ## The compare page (/versions/)
 
 <!-- copy:versions.title -->
-Ten focused versions | Systems with Judgment
+Twenty focused pages | Systems with Judgment
 
 <!-- copy:versions.description -->
-The control and ten focused versions of the Systems with Judgment homepage, side by side.
+The control, ten product versions and ten industry pages of the Systems with Judgment homepage, side by side.
 
 <!-- copy:versions.heading -->
-One page, ten ways to focus it.
+One page, twenty ways to focus it.
 
 <!-- copy:versions.sub -->
-Each version sells one product to one buyer. Open any of them, then score them together.
+Ten sell one product. Ten speak to one industry. Open any of them, then score them together.
 
 <!-- copy:versions.for -->
 For
 
 <!-- copy:versions.open -->
-Open this version
+Open this page
+
+<!-- copy:versions.group_product -->
+By product
+
+<!-- copy:versions.group_industry -->
+By industry

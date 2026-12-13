@@ -48,7 +48,7 @@ const FORBIDDEN = [
   'royalty',
   'built systems for',
 ]
-const copyFiles = ['content/home.md', 'content/proof.md', ...files('content/versions')]
+const copyFiles = ['content/home.md', 'content/proof.md', ...files('content/versions'), ...files('content/industries')]
 for (const path of copyFiles) {
   const text = read(path)
   for (const phrase of FORBIDDEN) {
@@ -103,7 +103,7 @@ for (const key of Object.keys(results)) {
 
 // A number on a version's page must already be in content/proof.md or content/home.md:
 // a new claim is approved there first. ("2am" is a time of day, not a claim.)
-const numbersIn = (text) => text.replace(/\b2am\b/g, '').match(/\d[\d,.]*/g) || []
+const numbersIn = (text) => (text.replace(/\b2am\b/g, '').match(/\d[\d,.]*/g) || []).map((n) => n.replace(/[,.]+$/, ''))
 const knownNumbers = new Set(numbersIn(Object.values({ ...copy, ...results }).join(' ')))
 
 const proofOf = (pageCopy, where) => {
@@ -116,12 +116,17 @@ proofOf(copy, 'content/home.md')
 const lettersOf = (pageCopy) => ANSWERS.reduce((sum, n) => sum + (pageCopy[`answer.${n}.label`] || '').length, 0)
 if (lettersOf(copy) > ANSWER_LETTERS) fail(`content/home.md: the four answer labels hold ${lettersOf(copy)} letters; ${ANSWER_LETTERS} fit a phone.`)
 
+// product versions (content/versions/, at /v/) and industry pages (content/industries/, at /i/)
 const versions = []
-for (const path of files('content/versions').sort()) {
+const pageFiles = [
+  ...files('content/versions').sort().map((path) => [path, 'v']),
+  ...files('content/industries').sort().map((path) => [path, 'i']),
+]
+for (const [path, folder] of pageFiles) {
   let own = {}
   try {
     own = readCopy(read(path), path)
-    versions.push({ ...versionFromFile(path), path, own })
+    versions.push({ ...versionFromFile(path), path, own, folder })
   } catch (error) {
     fail(error.message)
     continue
@@ -133,6 +138,7 @@ for (const path of files('content/versions').sort()) {
   if (lettersOf(own) > ANSWER_LETTERS) fail(`${path}: the four answer labels hold ${lettersOf(own)} letters; ${ANSWER_LETTERS} fit a phone.`)
   proofOf({ ...copy, ...own }, path)
   for (const [key, value] of Object.entries(own)) {
+    if (key === 'proof.lead' || key === 'proof.more') continue // ids, not words on the page
     for (const number of numbersIn(value)) {
       if (!knownNumbers.has(number)) fail(`${path} ${key}: the number ${number} is not in content/proof.md or content/home.md.`)
     }
@@ -140,9 +146,11 @@ for (const path of files('content/versions').sort()) {
   if (own['hero.heading'] === copy['hero.heading']) fail(`${path} has the control's headline.`)
 }
 const slugs = versions.map((v) => v.slug)
-const numbers = versions.map((v) => v.number)
-if (new Set(slugs).size !== slugs.length || new Set(numbers).size !== numbers.length) {
-  fail('Two files in content/versions/ share a number or a name.')
+const places = versions.map((v) => `${v.folder}/${v.number}`)
+if (new Set(slugs).size !== slugs.length) fail('Two pages share a name: every file in content/versions/ and content/industries/ needs its own.')
+if (new Set(places).size !== places.length) fail('Two files in one content folder share a number.')
+for (const v of versions.filter((page) => page.folder === 'i')) {
+  if (!('hero.tools' in v.own)) fail(`${v.path} must set "hero.tools", the line about the tools that industry uses.`)
 }
 if (slugs.includes('home') || slugs.includes('versions')) fail('"home" and "versions" are taken: rename that version file.')
 
@@ -204,11 +212,11 @@ if (read('public/licenses/liquid-glass-ui.txt') !== read(`${KIT}/LICENSE`)) {
   fail("public/licenses/liquid-glass-ui.txt must be an exact copy of the kit's LICENSE.")
 }
 
-// ---------- 5. The build: the control, a page per version, the compare page ----------
+// ---------- 5. The build: the control, a page per version and industry, the compare page ----------
 
 const pages = [
   { path: 'index.html', title: copy['page.title'] },
-  ...versions.map((v) => ({ path: `v/${v.slug}/index.html`, title: v.own['page.title'], version: v.slug })),
+  ...versions.map((v) => ({ path: `${v.folder}/${v.slug}/index.html`, title: v.own['page.title'], version: v.slug })),
   { path: 'versions/index.html', title: copy['versions.title'], version: 'versions' },
 ]
 const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -247,5 +255,5 @@ if (problems.length) {
   process.exit(1)
 }
 console.log(
-  `All checks passed: the control and ${versions.length} versions, ${resultIds.size} results in the proof list, ${present.length} kit files, ${pages.length} pages built.`,
+  `All checks passed: the control, ${versions.filter((v) => v.folder === 'v').length} product versions and ${versions.filter((v) => v.folder === 'i').length} industry pages, ${resultIds.size} results in the proof list, ${present.length} kit files, ${pages.length} pages built.`,
 )

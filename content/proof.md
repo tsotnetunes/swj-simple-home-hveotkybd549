@@ -80,6 +80,12 @@ The Massive manual
 <!-- copy:result.massive.body -->
 John wrote the official reference manual for the Massive synthesizer, and the books Ableton Live 6 Power! and Laptop Music Power!
 
+<!-- copy:result.sounddesign.stat -->
+WALL-E
+
+<!-- copy:result.sounddesign.body -->
+is among the major films John has sound design credits on.
+
 ## 343 Labs and TunePal (Tsotne)
 
 <!-- copy:result.growth343.stat -->

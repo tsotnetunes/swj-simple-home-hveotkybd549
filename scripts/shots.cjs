@@ -1,5 +1,5 @@
-// Takes the pictures the compare page (/versions/) shows: the first screen of the control and
-// of every version on a phone, light and dark, into public/shots/. Run it after a change to a
+// Takes the pictures the compare page (/versions/) shows: the first screen of the control,
+// every version and every industry page on a phone, light and dark, into public/shots/. Run it after a change to a
 // headline or a question, then build again and commit the pictures:
 //
 //   npm run build && npm run shots && npm run build
@@ -39,14 +39,14 @@ const server = createServer((request, response) => {
   mkdirSync(out, { recursive: true })
   await new Promise((resolve) => server.listen(0, resolve))
   const origin = `http://localhost:${server.address().port}`
-  const slugs = ['home', ...readdirSync(join(dist, 'v'))]
+  const pages = [['home', '/'], ...['v', 'i'].flatMap((folder) => readdirSync(join(dist, folder)).map((slug) => [slug, `/${folder}/${slug}/`]))]
   // software WebGL, so the glass is drawn the same on any machine
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   for (const theme of ['light', 'dark']) {
     const context = await browser.newContext({ viewport: { width: 390, height: 640 }, deviceScaleFactor: 2, colorScheme: theme })
-    for (const slug of slugs) {
+    for (const [slug, path] of pages) {
       const page = await context.newPage()
-      await page.goto(slug === 'home' ? `${origin}/` : `${origin}/v/${slug}/`, { waitUntil: 'load' })
+      await page.goto(origin + path, { waitUntil: 'load' })
       await page.waitForTimeout(1800) // the glass draws after the first paint
       await page.screenshot({ path: join(out, `${slug}-${theme}.jpg`), type: 'jpeg', quality: 78 })
       await page.close()

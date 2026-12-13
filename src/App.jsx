@@ -130,6 +130,7 @@ export default function App() {
               </div>
               <p className="note">{t('answer.note')}</p>
             </GlassCard>
+            {has('hero.tools') && <p className="hero-tools">{t('hero.tools')}</p>}
           </div>
         </section>
 
