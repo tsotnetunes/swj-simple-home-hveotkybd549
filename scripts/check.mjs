@@ -5,7 +5,16 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ANSWER_LETTERS, ANSWERS, repeatedKeys, VERSION_MUST_SET, VERSION_ONLY } from '../src/content-keys.js'
+import {
+  ANSWER_LETTERS,
+  ANSWERS,
+  repeatedKeys,
+  TWIN_KEYS,
+  TWIN_LAYOUTS,
+  TWIN_SCENES,
+  VERSION_MUST_SET,
+  VERSION_ONLY,
+} from '../src/content-keys.js'
 import { listOf, readCopy, versionFromFile } from '../src/copy.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -48,7 +57,7 @@ const FORBIDDEN = [
   'royalty',
   'built systems for',
 ]
-const copyFiles = ['content/home.md', 'content/proof.md', ...files('content/versions'), ...files('content/industries')]
+const copyFiles = ['content/home.md', 'content/proof.md', ...files('content/versions'), ...files('content/industries'), ...files('content/twins')]
 for (const path of copyFiles) {
   const text = read(path)
   for (const phrase of FORBIDDEN) {
@@ -78,7 +87,7 @@ for (const [, source] of sources) {
   for (const [, key] of source.matchAll(/\b(?:t|rich)\(\s*'([^'`$]+)'\s*\)/g)) used.add(key)
 }
 for (const key of used) {
-  if (!(key in copy) && !VERSION_ONLY.includes(key)) fail(`The page asks for copy key "${key}", which content/home.md lacks.`)
+  if (!(key in copy) && !VERSION_ONLY.includes(key) && !TWIN_KEYS.includes(key)) fail(`The page asks for copy key "${key}", which content/home.md lacks.`)
 }
 for (const key of Object.keys(copy)) if (!used.has(key)) fail(`content/home.md has "${key}", which the page never shows.`)
 
@@ -116,11 +125,13 @@ proofOf(copy, 'content/home.md')
 const lettersOf = (pageCopy) => ANSWERS.reduce((sum, n) => sum + (pageCopy[`answer.${n}.label`] || '').length, 0)
 if (lettersOf(copy) > ANSWER_LETTERS) fail(`content/home.md: the four answer labels hold ${lettersOf(copy)} letters; ${ANSWER_LETTERS} fit a phone.`)
 
-// product versions (content/versions/, at /v/) and industry pages (content/industries/, at /i/)
+// product versions (content/versions/, at /v/), industry pages (content/industries/, at /i/)
+// and digital twin pages (content/twins/, at /t/)
 const versions = []
 const pageFiles = [
   ...files('content/versions').sort().map((path) => [path, 'v']),
   ...files('content/industries').sort().map((path) => [path, 'i']),
+  ...files('content/twins').sort().map((path) => [path, 't']),
 ]
 for (const [path, folder] of pageFiles) {
   let own = {}
@@ -133,7 +144,8 @@ for (const [path, folder] of pageFiles) {
   }
   for (const key of VERSION_MUST_SET) if (!(key in own)) fail(`${path} must set "${key}".`)
   for (const key of Object.keys(own)) {
-    if (!(key in copy) && !VERSION_ONLY.includes(key)) fail(`${path} sets "${key}", which the page has no place for.`)
+    const twinKey = folder === 't' && TWIN_KEYS.includes(key)
+    if (!(key in copy) && !VERSION_ONLY.includes(key) && !twinKey) fail(`${path} sets "${key}", which the page has no place for.`)
   }
   if (lettersOf(own) > ANSWER_LETTERS) fail(`${path}: the four answer labels hold ${lettersOf(own)} letters; ${ANSWER_LETTERS} fit a phone.`)
   proofOf({ ...copy, ...own }, path)
@@ -147,10 +159,19 @@ for (const [path, folder] of pageFiles) {
 }
 const slugs = versions.map((v) => v.slug)
 const places = versions.map((v) => `${v.folder}/${v.number}`)
-if (new Set(slugs).size !== slugs.length) fail('Two pages share a name: every file in content/versions/ and content/industries/ needs its own.')
+if (new Set(slugs).size !== slugs.length) fail('Two pages share a name: every file in content/versions/, content/industries/ and content/twins/ needs its own.')
 if (new Set(places).size !== places.length) fail('Two files in one content folder share a number.')
 for (const v of versions.filter((page) => page.folder === 'i')) {
   if (!('hero.tools' in v.own)) fail(`${v.path} must set "hero.tools", the line about the tools that industry uses.`)
+}
+for (const v of versions.filter((page) => page.folder === 't')) {
+  for (const key of TWIN_KEYS) if (!(key in v.own)) fail(`${v.path} must set "${key}".`)
+  if (!TWIN_SCENES.includes(v.own['twin.scene'])) fail(`${v.path}: twin.scene is one of ${TWIN_SCENES.join(', ')}.`)
+  if (!TWIN_LAYOUTS.includes(v.own['twin.layout'])) fail(`${v.path}: twin.layout is one of ${TWIN_LAYOUTS.join(', ')}.`)
+  if (!/digital twin/i.test(v.own['hero.heading'] || '')) fail(`${v.path}: a twin page's headline says "digital twin".`)
+  for (const theme of ['light', 'dark']) {
+    if (!existsSync(join(root, `public/twins/${v.slug}-${theme}.webp`))) fail(`public/twins/${v.slug}-${theme}.webp is missing: run \`npm run shots\`.`)
+  }
 }
 if (slugs.includes('home') || slugs.includes('versions')) fail('"home" and "versions" are taken: rename that version file.')
 
@@ -158,15 +179,19 @@ if (slugs.includes('home') || slugs.includes('versions')) fail('"home" and "vers
 
 const app = sources.map(([, source]) => source).join('\n')
 const count = (pattern) => (app.match(pattern) || []).length
-// one H1 on a version's page (App.jsx) and one on the compare page (Versions.jsx)
+// one H1 on a version's page (App.jsx), a twin page (TwinPage.jsx) and the compare page (Versions.jsx)
 for (const [path, source] of sources) {
   const found = (source.match(/<h1[\s>]/g) || []).length
-  const wanted = /\/(App|Versions)\.jsx$/.test(`/${path}`) ? 1 : 0
+  const wanted = /\/(App|TwinPage|Versions)\.jsx$/.test(`/${path}`) ? 1 : 0
   if (found !== wanted) fail(`${path} should have ${wanted} H1, found ${found}.`)
 }
-for (const id of ['book', 'my-cal-inline-30min', 'booking-fallback', 'main']) {
-  const found = read('src/App.jsx').split(`id="${id}"`).length - 1 + (read('src/Booking.jsx').split(`id="${id}"`).length - 1)
-  if (found !== 1) fail(`A version's page should have exactly one #${id}, found ${found}.`)
+const times = (path, id) => read(path).split(`id="${id}"`).length - 1
+for (const id of ['book', 'my-cal-inline-30min', 'booking-fallback']) {
+  const found = times('src/sections.jsx', id) + times('src/Booking.jsx', id)
+  if (found !== 1) fail(`A page should have exactly one #${id}, found ${found}.`)
+}
+for (const path of ['src/App.jsx', 'src/TwinPage.jsx']) {
+  if (times(path, 'main') !== 1) fail(`${path} should have exactly one #main.`)
 }
 const ids = new Set([...app.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]))
 for (const [, target] of app.matchAll(/href="#([^"]+)"/g)) {
@@ -255,5 +280,5 @@ if (problems.length) {
   process.exit(1)
 }
 console.log(
-  `All checks passed: the control, ${versions.filter((v) => v.folder === 'v').length} product versions and ${versions.filter((v) => v.folder === 'i').length} industry pages, ${resultIds.size} results in the proof list, ${present.length} kit files, ${pages.length} pages built.`,
+  `All checks passed: the control, ${versions.filter((v) => v.folder === 'v').length} product versions, ${versions.filter((v) => v.folder === 'i').length} industry pages and ${versions.filter((v) => v.folder === 't').length} digital twin pages, ${resultIds.size} results in the proof list, ${present.length} kit files, ${pages.length} pages built.`,
 )

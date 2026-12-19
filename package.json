@@ -2,7 +2,7 @@
   "name": "swj-simple-home",
   "private": true,
   "type": "module",
-  "description": "A one-question test version of the systemswithjudgment.com homepage and ten focused versions of it, built with Liquid Glass UI.",
+  "description": "A one-question test version of the systemswithjudgment.com homepage, with focused versions by product, by industry and as a digital twin, built with Liquid Glass UI.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -17,7 +17,8 @@
     "@ui-sdk/core": "0.1.0-beta.13",
     "@ui-sdk/react": "0.1.0-beta.13",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.3",

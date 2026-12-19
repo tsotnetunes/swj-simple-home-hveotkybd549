@@ -27,6 +27,22 @@ export const VERSION_MUST_SET = [
   'book.body',
 ]
 
+// A digital twin page (content/twins/, at /t/<slug>/) also says what the twin is made of, in
+// three parts, and names its 3D scene and its layout.
+export const TWIN_PARTS = [1, 2, 3]
+export const TWIN_SCENES = ['stack', 'graph', 'mirror']
+export const TWIN_LAYOUTS = ['split', 'center', 'reverse']
+export const TWIN_KEYS = [
+  'twin.scene',
+  'twin.layout',
+  'twin.eyebrow',
+  'twin.picture',
+  'twin.label',
+  'twin.heading',
+  'twin.definition',
+  ...TWIN_PARTS.flatMap((n) => [`twin.part_${n}.heading`, `twin.part_${n}.body`]),
+]
+
 // Keys a version may add that the control does not have.
 export const VERSION_ONLY = ['proof.more', 'hero.tools']
 

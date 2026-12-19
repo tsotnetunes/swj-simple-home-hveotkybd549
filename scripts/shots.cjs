@@ -1,13 +1,20 @@
-// Takes the pictures the compare page (/versions/) shows: the first screen of the control,
-// every version and every industry page on a phone, light and dark, into public/shots/. Run it after a change to a
-// headline or a question, then build again and commit the pictures:
+// Takes the site's pictures from the built pages:
+//   public/shots/   the first screen of every page on a phone, light and dark, for the
+//                   compare page (/versions/)
+//   public/twins/   each digital twin page's 3D model as a picture, light and dark: what
+//                   the page shows until the 3D code has loaded, and where 3D is missing
+// Run it after a change to a headline, a question or a 3D scene, then build again and
+// commit the pictures:
 //
 //   npm run build && npm run shots && npm run build
+//
+// To retake one group only, name its folder: `npm run shots -- t` (v, i or t; "home" for
+// the control).
 //
 // It needs Playwright, which is not one of the page's own packages:
 //   npm install --no-save playwright && npx playwright install chromium
 const { createServer } = require('node:http')
-const { existsSync, mkdirSync, readdirSync, readFileSync, statSync } = require('node:fs')
+const { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } = require('node:fs')
 const { extname, join } = require('node:path')
 
 let chromium
@@ -21,7 +28,8 @@ try {
 const root = join(__dirname, '..')
 const dist = join(root, 'dist')
 const out = join(root, 'public/shots')
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain' }
+const posters = join(root, 'public/twins')
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain', '.webp': 'image/webp' }
 
 // the built site, served from dist/ for the length of the run
 const server = createServer((request, response) => {
@@ -37,20 +45,51 @@ const server = createServer((request, response) => {
 ;(async () => {
   if (!existsSync(join(dist, 'index.html'))) throw new Error('Run `npm run build` first.')
   mkdirSync(out, { recursive: true })
+  mkdirSync(posters, { recursive: true })
   await new Promise((resolve) => server.listen(0, resolve))
   const origin = `http://localhost:${server.address().port}`
-  const pages = [['home', '/'], ...['v', 'i'].flatMap((folder) => readdirSync(join(dist, folder)).map((slug) => [slug, `/${folder}/${slug}/`]))]
-  // software WebGL, so the glass is drawn the same on any machine
+  const slugsIn = (folder) => (existsSync(join(dist, folder)) ? readdirSync(join(dist, folder)) : [])
+  const twins = slugsIn('t')
+  const only = process.argv.slice(2)
+  const wanted = (group) => !only.length || only.includes(group)
+  const pages = [
+    ...(wanted('home') ? [['home', '/']] : []),
+    ...['v', 'i', 't'].filter(wanted).flatMap((folder) => slugsIn(folder).map((slug) => [slug, `/${folder}/${slug}/`])),
+  ]
+  // software WebGL, so the glass and the 3D models are drawn the same on any machine
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+
+  // 1. the posters: each twin's model alone, 1040 px square, with no background
   for (const theme of ['light', 'dark']) {
-    const context = await browser.newContext({ viewport: { width: 390, height: 640 }, deviceScaleFactor: 2, colorScheme: theme })
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: 'reduce' })
+    for (const slug of wanted('t') ? twins : []) {
+      const page = await context.newPage()
+      await page.goto(`${origin}/t/${slug}/`, { waitUntil: 'load' })
+      await page.waitForFunction(() => window.__twin, null, { timeout: 60000 })
+      const picture = await page.evaluate(async () => {
+        const stage = document.querySelector('.twin-stage')
+        stage.style.cssText = 'width:520px;height:520px;aspect-ratio:auto;flex:none'
+        await new Promise((resolve) => setTimeout(resolve, 400)) // the scene follows its box
+        return window.__twin.snapshot('image/webp', 0.9)
+      })
+      writeFileSync(join(posters, `${slug}-${theme}.webp`), Buffer.from(picture.split(',')[1], 'base64'))
+      await page.close()
+      console.log(`twins/${slug}-${theme}.webp`)
+    }
+    await context.close()
+  }
+
+  // 2. the first screens, on a phone. Motion is off, so a 3D model is one still frame.
+  for (const theme of ['light', 'dark']) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 640 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: 'reduce' })
     for (const [slug, path] of pages) {
       const page = await context.newPage()
       await page.goto(origin + path, { waitUntil: 'load' })
+      if (twins.includes(slug)) await page.waitForFunction(() => window.__twin, null, { timeout: 60000 })
       await page.waitForTimeout(1800) // the glass draws after the first paint
       await page.screenshot({ path: join(out, `${slug}-${theme}.jpg`), type: 'jpeg', quality: 78 })
       await page.close()
-      console.log(`${slug}-${theme}.jpg`)
+      console.log(`shots/${slug}-${theme}.jpg`)
     }
     await context.close()
   }

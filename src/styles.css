@@ -807,3 +807,282 @@
   color: var(--color-label);
   font-weight: 600;
 }
+
+/* ---------- digital twin pages (/t/<slug>/): white space, and the model in 3D ---------- */
+
+/* the hero's light, turned down to near white: enough colour left for the glass to bend */
+.twin-hero {
+  --field-base: #f4f4f7;
+  --field-a: rgba(255, 90, 72, 0.16);
+  --field-b: rgba(92, 124, 255, 0.15);
+  --field-c: rgba(255, 255, 255, 0.9);
+  padding-bottom: 72px;
+  text-align: left;
+}
+
+[data-theme='dark'] .twin-hero {
+  --field-base: #111215;
+  --field-a: rgba(255, 90, 72, 0.2);
+  --field-b: rgba(92, 124, 255, 0.2);
+  --field-c: rgba(255, 255, 255, 0.03);
+}
+
+.twin-hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px 48px;
+}
+
+.twin-intro,
+.twin-ask {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.twin-hero h1 {
+  max-width: 12.5ch;
+  font-size: clamp(2.5rem, 5.4vw, 4.2rem);
+}
+
+/* a starred word in a twin page's heading is coral, not italic */
+.twin-hero h1 em,
+.twin-parts .section-title em {
+  /* large type: the coral itself is dark enough here */
+  color: var(--color-accent);
+  font-style: normal;
+}
+
+.twin-hero .hero-sub {
+  max-width: 30rem;
+  text-wrap: pretty;
+}
+
+.twin-hero .hero-question {
+  margin-top: 8px;
+}
+
+.twin-hero .hero-tabs {
+  justify-content: flex-start;
+}
+
+/* a section's label: a coral dot, then small capitals */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+
+.eyebrow.is-centered {
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+/* the model: a picture first, then the same thing drawn live over it */
+.twin-stage {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  container-type: inline-size;
+}
+
+.twin-stage canvas,
+.twin-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.twin-stage canvas,
+.twin-poster {
+  /* the floor and its shadow fade out before the edge of the picture */
+  mask-image: radial-gradient(closest-side, #000 82%, transparent);
+}
+
+.twin-poster {
+  object-fit: contain;
+  transition: opacity 240ms ease;
+}
+
+.twin-stage canvas {
+  opacity: 0;
+  touch-action: pan-y;
+}
+
+.twin-stage.is-live canvas {
+  opacity: 1;
+}
+
+.twin-stage.is-live .twin-poster {
+  opacity: 0;
+}
+
+.twin-tags {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.twin-stage.is-live .twin-tags {
+  opacity: 1;
+}
+
+.twin-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--color-separator-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  color: var(--color-label);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+.twin-tag.is-on {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: #0b0b0c;
+}
+
+/* a small model takes small labels */
+@container (max-width: 480px) {
+  .twin-tag {
+    padding: 1px 8px;
+    font-size: 11.5px;
+  }
+}
+
+/* centred: the model sits between the headline and the question */
+.layout-center {
+  text-align: center;
+}
+
+.layout-center .twin-intro,
+.layout-center .twin-ask {
+  align-items: center;
+}
+
+.layout-center .hero-sub {
+  text-wrap: balance;
+}
+
+.layout-center .hero-tabs {
+  justify-content: center;
+}
+
+.layout-center h1 {
+  max-width: 14ch;
+}
+
+@media (min-width: 720px) {
+  .layout-center .twin-stage {
+    width: min(900px, 100%);
+    margin: -20px auto -8px;
+    aspect-ratio: 2.1 / 1;
+  }
+}
+
+/* a tablet: the model is wide and low, so the question stays in view */
+@media (min-width: 720px) and (max-width: 979px) {
+  .layout-split .twin-stage,
+  .layout-reverse .twin-stage {
+    width: min(680px, 100%);
+    margin-inline: auto;
+    aspect-ratio: 16 / 10;
+  }
+}
+
+/* side by side: the words in one column, the model in the other */
+@media (min-width: 980px) {
+  .twin-hero {
+    padding-top: calc(72px + 40px);
+  }
+
+  .layout-split .twin-hero-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-areas: 'intro stage' 'ask stage';
+  }
+
+  .layout-reverse .twin-hero-inner {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-areas: 'stage intro' 'stage ask';
+  }
+
+  .layout-split .twin-intro,
+  .layout-reverse .twin-intro {
+    grid-area: intro;
+    align-self: end;
+  }
+
+  .layout-split .twin-ask,
+  .layout-reverse .twin-ask {
+    grid-area: ask;
+  }
+
+  .layout-split .twin-stage,
+  .layout-reverse .twin-stage {
+    grid-area: stage;
+    align-self: center;
+    aspect-ratio: 1 / 1;
+  }
+}
+
+/* what the twin is made of */
+.twin-definition {
+  max-width: 40rem;
+  margin: -12px auto 36px;
+  color: var(--color-label-2);
+  font-size: clamp(1.05rem, 1.9vw, 1.2rem);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.twin-part h3 {
+  margin-top: 16px;
+}
+
+.part-mark {
+  display: block;
+  fill: none;
+  stroke: var(--color-label);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.part-mark-accent {
+  stroke: var(--color-accent);
+  stroke-width: 2.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twin-poster {
+    transition: none;
+  }
+}

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { setupAnalytics, track } from './analytics.js'
 import { Header, useTheme } from './Header.jsx'
-import { file, INDUSTRIES, pageOf, site, t, VERSIONS } from './site.jsx'
+import { file, INDUSTRIES, pageOf, site, t, TWINS, VERSIONS } from './site.jsx'
 
 /** One page's card: a picture of its first screen, its name, headline, buyer and product. */
 function Card({ v }) {
@@ -22,7 +22,7 @@ function Card({ v }) {
             <span className="version-number">{v.number}</span>
             {v.copy['meta.name']}
           </span>
-          <strong className="version-headline">{v.copy['hero.heading']}</strong>
+          <strong className="version-headline">{v.copy['hero.heading'].replace(/\*/g, '')}</strong>
           <span className="version-meta">
             <b>{t('versions.for')}</b> {v.copy['meta.buyer']}
           </span>
@@ -47,7 +47,7 @@ function Group({ title, pages }) {
   )
 }
 
-/** /versions/: the control, every product version and every industry page side by side. The
+/** /versions/: the control, every product version, industry page and twin page side by side. The
  *  pictures are made by `npm run shots`. */
 export default function Versions() {
   const [theme, setTheme] = useTheme()
@@ -70,6 +70,7 @@ export default function Versions() {
 
           <Group title={t('versions.group_product')} pages={VERSIONS} />
           <Group title={t('versions.group_industry')} pages={INDUSTRIES} />
+          <Group title={t('versions.group_twin')} pages={TWINS} />
         </div>
       </main>
 

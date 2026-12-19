@@ -1,0 +1,205 @@
+// The parts every page shares: the booking button, the three steps, the proof, the
+// questions, the calendar and the footer. The control, a product version, an industry page
+// and a digital twin page all end the same way; only their first screens differ.
+import { useEffect, useState } from 'react'
+import { GlassButton } from '@/components/liquid-glass'
+import {
+  GlassAccordion,
+  GlassAccordionContent,
+  GlassAccordionItem,
+  GlassAccordionTrigger,
+} from '@/components/liquid-glass/glass-accordion'
+import { track } from './analytics.js'
+import { Booking } from './Booking.jsx'
+import { FAQ, STEPS } from './content-keys.js'
+import { listOf } from './copy.js'
+import { file, has, rich, site, t } from './site.jsx'
+
+const LOGOS = [
+  { file: 'futureproof.png', name: 'Futureproof Music School' },
+  { file: 'tunepal.png', name: 'TunePal' },
+  { file: '343-labs.png', name: '343 Labs' },
+  { file: 'icon-collective.png', name: 'Icon Collective' },
+  { file: 'point-blank.svg', name: 'Point Blank' },
+  { file: 'native-instruments.svg', name: 'Native Instruments' },
+]
+
+/** The answer tabs: the 48 px touch row where it fits, one size down on narrow phones, as the
+ *  kit's own demo does (a control is never scaled). Tune the widths here if a label changes. */
+const TAB_SIZES = [
+  ['(min-width: 390px)', 'lg'],
+  ['(min-width: 345px)', 'md'],
+]
+
+function fittingTabSize() {
+  const fit = TAB_SIZES.find(([query]) => window.matchMedia(query).matches)
+  return fit ? fit[1] : 'sm'
+}
+
+export function useTabSize() {
+  const [size, setSize] = useState(fittingTabSize)
+  useEffect(() => {
+    const lists = TAB_SIZES.map(([query]) => window.matchMedia(query))
+    const update = () => setSize(fittingTabSize())
+    lists.forEach((list) => list.addEventListener('change', update))
+    return () => lists.forEach((list) => list.removeEventListener('change', update))
+  }, [])
+  return size
+}
+
+/** The one call to action: tinted glass, near-black in light mode and near-white in dark. */
+export function BookButton({ placement, size = 'lg' }) {
+  return (
+    <GlassButton
+      asChild
+      size={size}
+      material="tinted"
+      className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+    >
+      <a href="#book" data-book={placement} onClick={() => track('book_session_click', { placement })}>
+        {t('cta.primary')}
+      </a>
+    </GlassButton>
+  )
+}
+
+/** How it works: the session, the map, the pilot. */
+export function Steps() {
+  return (
+    <section className="section" aria-labelledby="how-title">
+      <div className="shell">
+        <h2 className="section-title" id="how-title">
+          {t('how.heading')}
+        </h2>
+        <ol className="steps">
+          {STEPS.map((step, index) => (
+            <li className="panel step" key={step}>
+              <span className="step-number" aria-hidden="true">
+                {index + 1}
+              </span>
+              <h3>{t(`how.${step}.heading`)}</h3>
+              <p className="step-when">{t(`how.${step}.when`)}</p>
+              <p>{t(`how.${step}.body`)}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+/** The results this page shows, by their ids in content/proof.md, the founders and the logos. */
+export function Proof() {
+  const lead = t('proof.lead')
+  const more = has('proof.more') ? listOf(t('proof.more')) : []
+  return (
+    <section className="section" aria-labelledby="proof-title">
+      <div className="shell">
+        <h2 className="section-title" id="proof-title">
+          {t('proof.heading')}
+        </h2>
+        <div className="proof-grid">
+          <div className="panel stat">
+            <p className="stat-lead">
+              <strong className={t(`result.${lead}.stat`).length > 10 ? 'is-long' : undefined}>
+                {t(`result.${lead}.stat`)}
+              </strong>
+              <span>{t(`result.${lead}.body`)}</span>
+            </p>
+            {more.length > 0 && (
+              <ul className="stat-more">
+                {more.map((id) => (
+                  <li key={id}>
+                    <strong>{t(`result.${id}.stat`)}</strong>
+                    <span>{t(`result.${id}.body`)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <ul className="panel people">
+            <li>
+              <img src={file('assets/john-von-640.jpg')} alt="" width="56" height="56" />
+              <span>
+                <strong>{t('proof.john.name')}</strong>
+                <span>{t('proof.john.role')}</span>
+              </span>
+            </li>
+            <li>
+              <img src={file('assets/tsotne-photo-640.jpg')} alt="" width="56" height="56" />
+              <span>
+                <strong>{t('proof.tsotne.name')}</strong>
+                <span>{t('proof.tsotne.role')}</span>
+              </span>
+            </li>
+          </ul>
+        </div>
+        <p className="logos-label">{t('proof.logos_label')}</p>
+        <ul className="logos">
+          {LOGOS.map((logo) => (
+            <li key={logo.file}>
+              <img src={file(`assets/logos/${logo.file}`)} alt={logo.name} loading="lazy" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/** Questions before a call. */
+export function Faq() {
+  return (
+    <section className="section faq" aria-labelledby="faq-title">
+      <div className="shell narrow">
+        <h2 className="section-title" id="faq-title">
+          {t('faq.heading')}
+        </h2>
+        <GlassAccordion variant="tiles" keepMounted>
+          {FAQ.map((n) => (
+            <GlassAccordionItem value={`question-${n}`} key={n}>
+              <GlassAccordionTrigger>{t(`faq.question_${n}`)}</GlassAccordionTrigger>
+              <GlassAccordionContent>{t(`faq.answer_${n}`)}</GlassAccordionContent>
+            </GlassAccordionItem>
+          ))}
+        </GlassAccordion>
+      </div>
+    </section>
+  )
+}
+
+/** The calendar every booking button leads to. */
+export function Book({ theme }) {
+  return (
+    <section className="section book" id="book" aria-labelledby="book-title">
+      <div className="shell book-grid">
+        <div className="book-copy">
+          <h2 className="section-title" id="book-title">
+            {t('book.heading')}
+          </h2>
+          <p>{rich('book.body')}</p>
+          <p className="note">{t('answer.note')}</p>
+        </div>
+        <div className="panel calendar-panel">
+          <Booking theme={theme} fallbackLabel={t('book.fallback')} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <div className="shell footer-row">
+        <p>
+          {t('footer.copyright')} {t('footer.preview_note')}
+        </p>
+        <p className="footer-links">
+          <a href={file('versions/')}>{t('footer.versions')}</a>
+          <a href={site('/')}>{t('footer.full_site')}</a>
+        </p>
+      </div>
+    </footer>
+  )
+}

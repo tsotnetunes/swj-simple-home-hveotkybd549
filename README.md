@@ -1,4 +1,4 @@
-# One-question homepage: the control, ten product versions and ten industry pages (preview)
+# One-question homepage: the control, ten product versions, ten industry pages and three digital twin pages (preview)
 
 Test versions of the [systemswithjudgment.com](https://systemswithjudgment.com) homepage.
 Each asks visitors one question and answers it with the system we would build. The control
@@ -34,6 +34,12 @@ by [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass), light and dar
 | 9. Music apps and AI startups | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/music-apps/ |
 | 10. Communities and member groups | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/i/communities/ |
 
+| Digital twin page | Its 3D model | Address |
+|---|---|---|
+| 1. The model: "Create a digital twin of your music business." | Three stacked plates | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-model/ |
+| 2. Ask it: "A digital twin you can ask anything." | A core and four linked groups | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-ask/ |
+| 3. It works: "A digital twin that does the busywork." | The business and its outline twin | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-works/ |
+
 They are previews, not the live site: every page asks search engines not to index it
 (`noindex` in `index.html`, `Disallow: /` in `public/robots.txt`) and sends no analytics.
 
@@ -60,6 +66,24 @@ checks stop a publish that breaks a rule:
   is approved there first;
 - a version's four answer labels hold 24 letters in total at most, so they fit one row on
   a phone.
+
+## Digital twin pages
+
+A file in `content/twins/` becomes a page at `/t/your-name/`. It is a version like any
+other, with a first screen of its own: the twin as a small white 3D model beside the one
+question. Picking an answer, on the tabs or on the model, turns that part of the model
+coral. Under it, a section says what a twin is and what it is made of, in three parts.
+
+- `twin.scene` picks the model: `stack`, `graph` or `mirror`. `twin.layout` puts it beside
+  the words (`split`), on the other side (`reverse`) or between the headline and the
+  question (`center`).
+- The models are drawn by three.js in `src/twin/scene.js`. That file loads only on a twin
+  page, after the page's own script, so no other page pays for it.
+- Until it has loaded, and in a browser that cannot draw 3D, the page shows a picture of
+  the model from `public/twins/`. `npm run shots` makes those pictures too, so run it after
+  a change to a scene (`npm run shots -- t` retakes the twin pages only).
+- With "reduce motion" on, the model does not turn: it is redrawn once per answer.
+- A word between `*stars*` in a twin page's headline is set in coral.
 
 ## Add, remove or reorder a page
 
@@ -89,8 +113,12 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 | `content/home.md` | The control's words, and the words every version shares |
 | `content/versions/*.md` | One file per version: only the words it changes |
 | `content/industries/*.md` | One file per industry page: only the words it changes |
+| `content/twins/*.md` | One file per digital twin page: its words, its 3D scene and its layout |
 | `content/proof.md` | Every result a page may show, from the live site |
-| `src/App.jsx` | A version's page: question, answer card, steps, proof, questions, calendar |
+| `src/App.jsx` | A version's page: the question and answer card, then the shared sections |
+| `src/TwinPage.jsx` | A digital twin page: the 3D model, the question, what a twin is made of |
+| `src/twin/` | The 3D models (`scene.js`, three.js) and the stage that shows them (`TwinStage.jsx`) |
+| `src/sections.jsx` | What every page shares: steps, proof, questions, calendar, footer, the booking button |
 | `src/Versions.jsx` | The compare page, `/versions/` |
 | `src/Header.jsx` | The header and the light and dark switch, on every page |
 | `src/site.jsx` | Which version this address shows, and its words |
@@ -99,6 +127,7 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 | `src/analytics.js` | The live site's events (`book_session_click`, `calendar_viewed`, …) with the version's name, off until `posthogKey` is set |
 | `public/site-config.js` | The live site's `site-config.js` keys, plus `siteUrl` |
 | `public/shots/` | The compare page's pictures, made by `npm run shots` |
+| `public/twins/` | Each twin page's model as a picture, light and dark, made by `npm run shots` |
 | `src/components/liquid-glass/` | Liquid Glass UI at commit 476bd84, copied unchanged (MIT, its LICENSE inside) |
 | `scripts/check.mjs` | The checks; `scripts/liquid-glass.sha256` proves the kit's files are unchanged |
 | `public/licenses/liquid-glass-ui.txt` | The kit's MIT licence, published with the site's files |
@@ -161,4 +190,5 @@ Glass components: Liquid Glass UI by Bilal Abdullah Gürşen, MIT licence, copie
 from https://github.com/bilalgursen/liquid-glass at commit 476bd84 (December 9, 2026). The page
 itself shows no credit; the licence text ships with the site's files at `licenses/liquid-glass-ui.txt`,
 which is what the MIT licence asks of a copy. Keep that file when the page moves.
-Built with React 19, Tailwind CSS 4 and Vite.
+Built with React 19, Tailwind CSS 4 and Vite. The 3D models on the digital twin pages use
+three.js 0.187.0 (MIT).
