@@ -912,8 +912,12 @@
 
 .twin-stage canvas,
 .twin-poster {
-  /* the floor and its shadow fade out before the edge of the picture */
-  mask-image: radial-gradient(closest-side, #000 82%, transparent);
+  /* the floor and its shadow fade out in the last few percent of each side, so the
+     picture has no hard edge and the model itself is left whole */
+  mask-image:
+    linear-gradient(to right, transparent, #000 4%, #000 96%, transparent),
+    linear-gradient(to bottom, transparent, #000 4%, #000 96%, transparent);
+  mask-composite: intersect;
 }
 
 .twin-poster {

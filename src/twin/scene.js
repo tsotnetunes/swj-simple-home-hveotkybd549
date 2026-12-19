@@ -207,7 +207,7 @@ function buildStack(world, m, palette, p) {
     labelFor(f, x, top, z, 0.8, [0.5, 0.75, 0.5, 0.62][i])
     return f
   })
-  return { focus, center: new Vector3(0, 1.95, 0), radius: 4.75 }
+  return { focus, center: new Vector3(0, 1.95, 0), radius: 5 }
 }
 
 // ---------- scene 2: the graph ----------
@@ -265,7 +265,7 @@ function buildGraph(world, m, palette, p) {
   return {
     focus,
     center: new Vector3(0, 1.8, 0),
-    radius: 4.45,
+    radius: 4.55,
     update({ time, still }) {
       const bob = still ? 0 : Math.sin(time * 0.9) * 0.07
       core.position.y = coreAt.y + bob
@@ -328,7 +328,7 @@ function buildMirror(world, m, palette, p) {
   pane.position.set(0, 1.15, 0)
   pane.add(new LineSegments(new EdgesGeometry(pane.geometry), m.link))
   world.add(pane)
-  return { focus, center: new Vector3(0, 1.0, 0), radius: 5.15 }
+  return { focus, center: new Vector3(0, 1.0, 0), radius: 5.6 }
 }
 
 const BUILDERS = { stack: buildStack, graph: buildGraph, mirror: buildMirror }
