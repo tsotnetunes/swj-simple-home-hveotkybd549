@@ -91,13 +91,26 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
 - Until it has loaded, and in a browser that cannot draw 3D, the page shows a picture of
   each model from `public/twins/`. `npm run shots` makes those pictures too, so run it after
   a change to a scene (`npm run shots -- t` retakes the twin pages only).
-- A model of the second set has three views, and a click anywhere on it glides to the
-  next: the stack is stacked, opened or seen from above; "ask it" is asked, drawn in or
-  seen from the side; "let it work" is side by side, in step or seen through the glass.
-  A page names them in order (`twin.views`, `ask.views`, `work.views`); a tag in the
-  model's corner shows which one is in sight. The labels on the model still pick an answer.
+- A model of the second set explains itself in three steps, and a click anywhere on it
+  goes to the next. Each step changes what the model shows, not only the angle: the stack
+  shows its objects, then opens to name its layers and the tool each thing comes from,
+  then is seen from above with the links between the things; "ask it" asks, then reads
+  all four things together, then brings the answer forward with its figures; "let it
+  work" mirrors, then shows the agents at work, then stops the work at a gate on the
+  glass. Each step has a sentence under the model (`twin.step_1` to `twin.step_3`, and the
+  same for `ask.` and `work.`) and may write a few words on the model itself
+  (`twin.step_2.words`, a list; the check script knows how many each step needs). The
+  labels on the model still pick an answer.
 - With "reduce motion" on, the model does not turn or glide: it is redrawn once per change.
 - A word between `*stars*` in a twin page's headline is set in coral.
+
+## Nothing moves when a pick changes
+
+Text that changes with a tab or a click (the answer under the question, a job card, the
+sentence under a model) is drawn with `Swap` from `src/Swap.jsx`. It lays out every
+version of the text in the same place and shows one, so the block is always as tall as
+its longest version and the page never changes height. Use it for any new text of that
+kind; do not show one version at a time or set a fixed height.
 
 ## Add, remove or reorder a page
 
@@ -132,6 +145,7 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 | `src/App.jsx` | A version's page: the question and answer card, then the shared sections |
 | `src/TwinPage.jsx` | A digital twin page: the 3D model, the question, what a twin is made of |
 | `src/twin/` | The 3D models (`scene.js`, three.js) and the stage that shows them (`TwinStage.jsx`) |
+| `src/Swap.jsx` | Text that changes with a pick or a step, without moving the page (see "Nothing moves" below) |
 | `src/sections.jsx` | What every page shares: the logos under the first screen, steps, proof, questions, calendar, footer, the booking button |
 | `src/Versions.jsx` | The compare page, `/versions/` |
 | `src/Header.jsx` | The header and the light and dark switch, on every page |

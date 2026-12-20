@@ -37,22 +37,32 @@ export const TWIN_SCENES = ['stack', 'graph', 'mirror', 'layers', 'answers', 'ha
 export const TWIN_LAYOUTS = ['split', 'center', 'reverse']
 export const TWIN_BASE_KEYS = ['twin.scene', 'twin.layout', 'twin.eyebrow', 'twin.picture', 'twin.label', 'twin.heading', 'twin.definition']
 export const TWIN_PART_KEYS = TWIN_PARTS.flatMap((n) => [`twin.part_${n}.heading`, `twin.part_${n}.body`])
-// How many views each scene has: a click on the model moves it to the next one. A page
-// names them in order (`twin.views`, `ask.views`, `work.views`).
-export const TWIN_VIEWS = { stack: 1, graph: 1, mirror: 1, layers: 3, answers: 3, handoff: 3 }
+// A model of the second set explains itself in three steps: a click on it goes to the
+// next. Each step has a sentence (`twin.step_1`, `ask.step_2`, ...) and may write a few
+// words on the model itself (`twin.step_2.words`): how many, the scene decides.
+export const TWIN_STEPS = [1, 2, 3]
+export const TWIN_STEP_WORDS = {
+  layers: { 2: 4, 3: 4 }, // the tool each thing starts at; the name of each join
+  answers: { 2: 4, 3: 1 }, // what is read from each thing; what the answer card is
+  handoff: { 2: 4, 3: 1 }, // the job in hand for each thing; what the gate is
+}
+const stepKeys = (prefix, scene) => [
+  ...TWIN_STEPS.map((n) => `${prefix}.step_${n}`),
+  ...Object.keys(TWIN_STEP_WORDS[scene]).map((n) => `${prefix}.step_${n}.words`),
+]
 export const TWIN_JOB_KEYS = [
   'twin.layers',
-  'twin.views',
   'twin.turn',
+  ...stepKeys('twin', 'layers'),
   'jobs.pick',
   ...TWIN_JOBS.flatMap((job) => [
     `${job}.scene`,
-    `${job}.views`,
     `${job}.title`,
-    `${job}.line`,
     `${job}.picture`,
     ...ANSWERS.flatMap((n) => [`${job}.${n}.heading`, `${job}.${n}.body`]),
   ]),
+  ...stepKeys('ask', 'answers'),
+  ...stepKeys('work', 'handoff'),
 ]
 export const TWIN_KEYS = [...TWIN_BASE_KEYS, ...TWIN_PART_KEYS, ...TWIN_JOB_KEYS]
 

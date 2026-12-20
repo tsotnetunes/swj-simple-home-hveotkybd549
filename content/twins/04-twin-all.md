@@ -9,8 +9,9 @@ It repeats only the keys it changes; every other word comes from content/home.md
 lines are named by their id in content/proof.md. The four answer labels share one row on a
 phone and sit on the 3D models: 24 letters in total, at most. A word between *stars* in a
 heading is set in coral. The section heading holds non-breaking spaces, so "Ask it." and
-"Let it work." never split across lines. A click on a model moves it to its next view: the
-views are named in order (twin.views, ask.views, work.views). No em dashes.
+"Let it work." never split across lines. A click on a model moves it to its next step: each
+step has a sentence (twin.step_1 ...) and may write a few words on the model itself
+(twin.step_2.words ...). No em dashes.
 -->
 
 ## About this page (shown on the compare page only)
@@ -46,11 +47,23 @@ Digital twin
 <!-- copy:twin.layers -->
 Your business, Its records, Your tools
 
-<!-- copy:twin.views -->
-Stacked, Opened, From above
-
 <!-- copy:twin.turn -->
-Click to change the view
+Click the model for more
+
+<!-- copy:twin.step_1 -->
+Everything becomes an object. Leads, students, tickets and cash each have one record, however many tools they live in.
+
+<!-- copy:twin.step_2 -->
+Each one is built from your tools. Follow a line from the tool, past its records, up to the thing.
+
+<!-- copy:twin.step_2.words -->
+CRM, Course platform, Help desk, Store
+
+<!-- copy:twin.step_3 -->
+Everything is linked. A lead becomes a student, a student asks for help, a ticket knows its order, and every lead has its cost.
+
+<!-- copy:twin.step_3.words -->
+becomes, asks, its order, its cost
 
 <!-- copy:twin.picture -->
 A small white 3D model of three stacked plates: your tools at the bottom, the records in the middle, and your business in miniature on top. A coral line runs from one tool up to the thing in view.
@@ -121,14 +134,23 @@ Pick a part of your business
 <!-- copy:ask.scene -->
 answers
 
-<!-- copy:ask.views -->
-Asked, Drawn in, From the side
-
 <!-- copy:ask.title -->
 Ask it
 
-<!-- copy:ask.line -->
-In plain words, with the figures behind every answer.
+<!-- copy:ask.step_1 -->
+Ask in plain words. The answer comes with the figures behind it.
+
+<!-- copy:ask.step_2 -->
+It reads everything together, so one question can cross from marketing to support to revenue.
+
+<!-- copy:ask.step_2.words -->
+inquiries, attendance, replies, payments
+
+<!-- copy:ask.step_3 -->
+It shows its work. Every answer comes with the records behind it, so you can check it before you act.
+
+<!-- copy:ask.step_3.words -->
+the records behind it
 
 <!-- copy:ask.picture -->
 A 3D model: the same four things around the twin’s core, a line from the thing in view up to the core, and an answer card beside it.
@@ -162,14 +184,23 @@ Ad spend, enrollments and refunds joined into one true number.
 <!-- copy:work.scene -->
 handoff
 
-<!-- copy:work.views -->
-Side by side, In step, Through the glass
-
 <!-- copy:work.title -->
 Let it work
 
-<!-- copy:work.line -->
-AI agents run the recurring jobs in the twin. You approve what matters.
+<!-- copy:work.step_1 -->
+It mirrors. Every thing in your tools has a twin, updated as things change.
+
+<!-- copy:work.step_2 -->
+It works. AI agents run the recurring jobs in the twin: the replies, the reports, the reminders.
+
+<!-- copy:work.step_2.words -->
+follow-up, check-in, reply, report
+
+<!-- copy:work.step_3 -->
+You decide. Anything that touches a customer or money waits at the glass for your approval.
+
+<!-- copy:work.step_3.words -->
+waits for your OK
 
 <!-- copy:work.picture -->
 A 3D model: the four things on one plate and their twins on a second plate, a pane of glass between them, and a line from the twin at work back to the real thing.

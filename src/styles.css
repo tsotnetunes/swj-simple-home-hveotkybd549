@@ -311,8 +311,33 @@
   text-wrap: balance;
 }
 
-.answer-copy.is-picked {
+/* Text that changes with a pick (Swap.jsx): every version lies in the same cell, so the
+   cell is always as tall as the tallest one and nothing under it moves. */
+.swap {
+  display: grid;
+}
+
+.swap-item {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.swap-item:not(.is-current) {
+  visibility: hidden;
+}
+
+.swap-item.is-picked {
   animation: answer-in 260ms ease-out both;
+}
+
+/* for a screen reader only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .answer-copy h2 {
@@ -348,7 +373,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .answer-copy.is-picked {
+  .answer-copy.is-picked,
+  .swap-item.is-picked {
     animation: none;
   }
 }
@@ -1031,19 +1057,26 @@
 }
 
 @media (min-width: 720px) {
-  .layout-center .twin-stage {
+  .layout-center .twin-figure {
     width: min(900px, 100%);
     margin: -20px auto -8px;
+  }
+
+  .layout-center .twin-stage {
     aspect-ratio: 2.1 / 1;
   }
 }
 
 /* a tablet: the model is wide and low, so the question stays in view */
 @media (min-width: 720px) and (max-width: 979px) {
-  .layout-split .twin-stage,
-  .layout-reverse .twin-stage {
+  .layout-split .twin-figure,
+  .layout-reverse .twin-figure {
     width: min(680px, 100%);
     margin-inline: auto;
+  }
+
+  .layout-split .twin-stage,
+  .layout-reverse .twin-stage {
     aspect-ratio: 16 / 10;
   }
 }
@@ -1075,10 +1108,14 @@
     grid-area: ask;
   }
 
-  .layout-split .twin-stage,
-  .layout-reverse .twin-stage {
+  .layout-split .twin-figure,
+  .layout-reverse .twin-figure {
     grid-area: stage;
     align-self: center;
+  }
+
+  .layout-split .twin-stage,
+  .layout-reverse .twin-stage {
     aspect-ratio: 1 / 1;
   }
 }
@@ -1194,10 +1231,6 @@
 }
 
 /* room for the longest pair of lines, so the cards do not change height with the pick */
-.job-copy {
-  min-height: 7.2rem;
-  animation: answer-in 260ms ease-out both;
-}
 
 .job-copy h3 {
   margin: 0;
@@ -1215,12 +1248,28 @@
   opacity: 0.84;
 }
 
+/* the sentence for the step the model is on (under a card: below a rule) */
 .job-line {
   margin: 14px 0 0;
   padding-top: 14px;
   border-top: 1px solid var(--color-separator);
+}
+
+.job-line p,
+.twin-caption p {
+  margin: 0;
   color: var(--color-label-2);
   font-size: 0.95rem;
+  text-wrap: pretty;
+}
+
+.step-count {
+  margin-right: 8px;
+  color: var(--color-accent-text);
+  font-size: 0.82em;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
 }
 
 @media (max-width: 480px) {
@@ -1229,14 +1278,9 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .job-copy {
-    animation: none;
-  }
-}
 
-/* a model with several views: the whole model is the button, and a small tag in its
-   corner names the view in sight */
+/* A model that explains itself in steps: the whole model is the button. Until the first
+   click a small line in its corner says so; after that the model speaks for itself. */
 .twin-turn {
   position: absolute;
   inset: 0;
@@ -1253,64 +1297,80 @@
   outline-offset: -4px;
 }
 
-.twin-view {
+.twin-hint {
   position: absolute;
-  bottom: 8px;
+  bottom: 6px;
   left: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 11px 3px 9px;
-  border: 1px solid var(--color-separator);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
-  color: var(--color-label);
+  color: var(--color-label-2);
   font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.5;
   white-space: nowrap;
 }
 
-.twin-view-dots {
-  display: inline-flex;
-  gap: 4px;
-}
-
-.twin-view-dots i {
-  width: 6px;
-  height: 6px;
+.twin-hint::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
   border-radius: 999px;
-  background: var(--color-separator-strong);
-  transition: background-color 200ms ease;
-}
-
-.twin-view-dots i.is-on {
   background: var(--color-accent);
+  animation: hint-pulse 1.8s ease-in-out infinite;
 }
 
-.twin-view-hint {
-  color: var(--color-label-2);
-  font-weight: 500;
+@keyframes hint-pulse {
+  50% {
+    opacity: 0.25;
+  }
 }
 
-.twin-view-hint::before {
-  content: '·';
-  margin-right: 8px;
+/* the words a step writes on the model: plain notes, not buttons */
+.twin-word {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-bg) 78%, transparent);
+  color: var(--color-accent-text);
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .twin-note {
   transition: opacity 120ms linear;
 }
 
+/* the model and the sentence under it */
+.twin-figure {
+  min-width: 0;
+}
+
+.twin-caption {
+  max-width: 34rem;
+  margin: 4px auto 0;
+  text-align: center;
+}
+
 @container (max-width: 480px) {
-  .twin-view {
-    bottom: 4px;
-    left: 4px;
+  .twin-word {
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .twin-hint {
     font-size: 11.5px;
   }
+}
 
-  /* the hint would not fit beside a small model: the tag alone invites the click */
-  .twin-view-hint {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .twin-hint::before {
+    animation: none;
   }
 }

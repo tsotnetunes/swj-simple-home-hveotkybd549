@@ -363,9 +363,11 @@ const movePoint = (line, index, point) => {
   line.geometry.attributes.position.needsUpdate = true
 }
 
-/** The stack, with its layers named and, for each thing, the trace it is built along: from
- *  one of your tools, up the edge past its records, across the top plate to the thing.
- *  Its views: stacked, opened (the layers lift apart), from above (the business as a map). */
+/** The stack. Each click on it explains one more thing about the twin:
+ *    0  everything becomes an object: the business in miniature on top, the layers named
+ *    1  where each thing comes from: the layers lift apart, every trace shows, and the tool
+ *       each thing starts at is named
+ *    2  everything is linked: seen from above, the things are joined, and each join is named */
 function buildLayers(world, m, palette, p) {
   const SIZE = 6.4
   const THICK = 0.26
@@ -396,7 +398,8 @@ function buildLayers(world, m, palette, p) {
   const SOURCES = [[4, 2], [2, 4], [0, 4], [4, 0]]
   const PITCH = 1.12
   const toolAt = (i, j) => [(i - 2) * PITCH, (j - 2) * PITCH]
-  const focus = diamond(2.15).map(() => part(palette))
+  const spots = diamond(2.15)
+  const focus = spots.map(() => part(palette))
 
   // your tools: a field of blocks, four of them the start of a trace
   for (let i = 0; i < 5; i += 1) {
@@ -439,7 +442,8 @@ function buildLayers(world, m, palette, p) {
   layers[2].add(p.solid(new IcosahedronGeometry(0.42, 0), 0, top + 0.42 + 0.44, 0, m.facet))
   const hub = new Vector3()
   const kinds = things(p)
-  diamond(2.15).forEach(([x, z], i) => {
+  const callouts = []
+  spots.forEach(([x, z], i) => {
     const f = focus[i]
     f.group.position.set(x, top, z)
     f.group.add(p.drum(0.8, 0.07, 0, 0, 0))
@@ -462,42 +466,84 @@ function buildLayers(world, m, palette, p) {
     const dz = (alongX ? tz : half) - z
     const far = Math.hypot(dx, dz)
     const end = [x + (dx / far) * 0.8, 0, z + (dz / far) * 0.8]
-    f.path = [start, foot, head, end].map((point) => new Vector3(...point))
+    f.rest = [start, foot, head, end]
+    f.path = f.rest.map((point) => new Vector3(...point))
     f.trace = p.line([start, foot, head, end], f.link)
     world.add(f.trace)
+    // view 1 names the tool: just outside the plate, beside the foot of the trace
+    callouts.push({ view: 1, at: new Vector3(alongX ? out + 0.95 : tx, low, alongX ? tz : out + 0.95) })
+  })
+
+  // view 2: each thing joined to the next one round, and the join named at its middle
+  const joins = spots.map(([x, z], i) => {
+    const [nx, nz] = spots[(i + 1) % spots.length]
+    const len = Math.hypot(nx - x, nz - z)
+    const ux = (nx - x) / len
+    const uz = (nz - z) / len
+    const line = p.line([[x + ux * 0.86, top + 0.014, z + uz * 0.86], [nx - ux * 0.86, top + 0.014, nz - uz * 0.86]], m.mark)
+    layers[2].add(line)
+    // the name sits just outside the line, away from the core, so the line stays in sight
+    const mx = (x + nx) / 2
+    const mz = (z + nz) / 2
+    const out = 1 + 0.5 / Math.hypot(mx, mz)
+    const beside = new Vector3(mx * out, 0, mz * out)
+    callouts.push({ view: 2, at: beside })
+    return beside
   })
 
   const notes = [2, 1, 0].map(() => new Vector3(-half, 0, half))
   const dotColor = new Color()
   const built = {
     focus,
+    callouts,
     center: new Vector3(0, 1.95, 0),
     views: [
-      { az: 45, el: ISO, half: [5.7, 4], shift: [-0.9, -0.19] },
-      { az: 45, el: ISO, half: [6.3, 5.05], shift: [-0.9, 0.95] },
+      { az: 45, el: ISO, half: [5.15, 3.9], shift: [0, -0.19] },
+      { az: 45, el: ISO, half: [6.6, 5.05], shift: [-0.45, 0.95] },
       { az: 0, el: 70, half: [4.5, 4.75], shift: [0, -0.1] },
     ],
     // the three layers, named at their left corners, top to bottom
     notes,
-    notesShown: 1,
+    notesShown: 0,
+    lift: 0, // how much brighter every trace is (view 1 shows them all)
     pose(w) {
       const gap = GAP + OPEN * w[1]
-      layers[1].position.y = gap
+      // seen from above, the two lower layers fold flat into the top plate, and the posts
+      // and traces fold away with them: only the business and its links are left
+      const fold = w[2]
+      const flat = Math.max(0.001, 1 - fold)
+      layers[0].position.y = 2 * gap * fold
+      layers[1].position.y = gap + gap * fold
+      layers[0].scale.y = flat
+      layers[1].scale.y = flat
+      layers[0].visible = fold < 0.98
+      layers[1].visible = fold < 0.98
       layers[2].position.y = 2 * gap
       const surface = 2 * gap + top + 0.012
-      for (const post of posts) movePoint(post, 1, { x: post.geometry.attributes.position.getX(1), y: 2 * gap, z: post.geometry.attributes.position.getZ(1) })
+      for (const post of posts) {
+        const at = post.geometry.attributes.position
+        movePoint(post, 0, { x: at.getX(0), y: THICK + (2 * gap - THICK) * fold, z: at.getZ(0) })
+        movePoint(post, 1, { x: at.getX(1), y: 2 * gap, z: at.getZ(1) })
+      }
       for (const f of focus) {
-        f.path[2].y = surface
-        f.path[3].y = surface
-        movePoint(f.trace, 2, f.path[2])
-        movePoint(f.trace, 3, f.path[3])
+        const [start, foot, head, end] = f.rest
+        f.path[2].set(head[0], surface, head[2])
+        f.path[3].set(end[0], surface, end[2])
+        f.path[0].set(start[0], lerp(start[1], surface, fold), start[2]).lerp(f.path[3], fold)
+        f.path[1].set(foot[0], lerp(foot[1], surface, fold), foot[2]).lerp(f.path[3], fold)
+        f.path[2].lerp(f.path[3], fold)
+        f.path.forEach((point, n) => movePoint(f.trace, n, point))
+        f.trace.visible = fold < 0.98
         f.spot.y = 2 * gap + top
       }
+      for (const middle of joins) middle.y = surface
       hub.set(0, 2 * gap + top, 0)
       notes.forEach((note, n) => {
         note.y = (2 - n) * gap + THICK / 2
       })
-      built.notesShown = 1 - w[2] // from above the three corners are one point
+      built.notesShown = w[1] // the layers are named when they are opened
+      built.lift = w[1]
+      m.mark.opacity = w[2]
     },
     paint(amount, colors, coral) {
       for (let n = 0; n < dotOwner.length; n += 1) {
@@ -511,12 +557,16 @@ function buildLayers(world, m, palette, p) {
   return built
 }
 
-/** The top layer, asked a question: the four things around the core, and the answer card.
- *  Its views: asked, drawn in (the things come to the core), from the side. */
+/** The top layer, asked a question. Each click on it explains one more thing:
+ *    0  ask it: the thing in view sends its question to the core, and an answer card waits
+ *    1  it reads everything together: the four things lean in, every line is live, and each
+ *       is named by what the twin reads from it
+ *    2  it shows its work: seen from the side, the answer card comes forward with the
+ *       figures on it, and the line runs on from the core to the card */
 function buildAnswers(world, m, palette, p) {
   const THICK = 0.24
   const REACH = 3.05
-  const DRAW = 1.25 // how far the things come in
+  const DRAW = 0.5 // how far the things come in
   world.add(p.drum(4.1, THICK, 0, 0, 0))
   world.add(p.ring(1.5, THICK + 0.012, m.link))
   world.add(p.ring(REACH, THICK + 0.012, m.link))
@@ -529,47 +579,84 @@ function buildAnswers(world, m, palette, p) {
 
   const hub = new Vector3(0, THICK, 0)
   const kinds = things(p)
+  const callouts = []
   const focus = diamond(1).map(([dx, dz], i) => {
     const f = part(palette)
     f.group.position.set(dx * REACH, THICK, dz * REACH)
     f.group.add(p.drum(0.82, 0.07, 0, 0, 0))
     kinds[i][0](f.group, f.material, m.edge)
     world.add(f.group)
-    f.path = [new Vector3(), new Vector3()]
-    f.wire = p.line([[0, 0, 0], [0, 1, 0]], f.link)
+    // thing, core, and on to the answer card when the card comes forward
+    f.path = [new Vector3(), new Vector3(), new Vector3()]
+    f.wire = p.line([[0, 0, 0], [0, 1, 0], [0, 2, 0]], f.link)
     world.add(f.wire)
     Object.assign(f, { spot: new Vector3(), hub, reach: 0.82, height: kinds[i][1], dir: [dx, dz] })
+    callouts.push({ view: 1, at: f.spot, under: i }) // what the twin reads from this thing, under its label
     return f
   })
 
-  // the answer: a small card beside the core
+  // the answer: a small card beside the core. It holds a headline and two lines; when it
+  // comes forward it also shows the figures: three bars and a rule under them
   const card = new Group()
   const face = p.box(1.5, 1.0, 0.05, 0, 0, 0, m.paper)
   face.castShadow = false
   card.add(face)
-  ;[0.72, 0.5, 0.32].forEach((y, i) => {
-    const row = new Mesh(new BoxGeometry(i === 0 ? 0.62 : 1.1, 0.06, 0.02), i === 0 ? m.accentFlat : m.ink)
+  const ROWS = [[0.72, 0.86], [0.5, 0.72], [0.32, 0.6]] // each row's height at rest, and with the figures under it
+  const rows = ROWS.map(([y], i) => {
+    const row = new Mesh(new BoxGeometry(i === 0 ? 0.62 : 1.1, 0.055, 0.02), i === 0 ? m.accentFlat : m.ink)
     row.position.set(i === 0 ? -0.24 : 0, y, 0.035)
     card.add(row)
+    return row
   })
+  const figures = new Group()
+  ;[0.16, 0.26, 0.36].forEach((h, i) => {
+    const bar = new Mesh(new BoxGeometry(0.2, h, 0.02), i === 2 ? m.accentFlat : m.ink)
+    bar.position.set(-0.38 + i * 0.38, 0.12 + h / 2, 0.035)
+    figures.add(bar)
+  })
+  const rule = new Mesh(new BoxGeometry(1.1, 0.02, 0.02), m.ink)
+  rule.position.set(0, 0.1, 0.035)
+  figures.add(rule)
+  card.add(figures)
   card.rotation.y = Math.PI / 4
-  const CARD_Y = 3.85
-  card.position.set(1.85, CARD_Y, -1.85)
   world.add(card)
+  const cardRest = new Vector3(1.85, 3.85, -1.85) // to the right of the core, as the camera sees it
+  const cardNear = new Vector3(2.35, 1.95, -2.35) // forward and lower, large enough to read
+  const cardAt = new Vector3()
+  const edgeOfCard = new Vector3()
+  const note = new Vector3()
+  callouts.push({ view: 2, at: note }) // what the card is: the records behind the answer
 
   let coreY = CORE_Y
-  return {
+  let near = 0
+  const built = {
     focus,
+    callouts,
     center: new Vector3(0, 1.8, 0),
     views: [
       { az: 45, el: ISO, half: [4.55, 3.7], shift: [0, -0.55] },
       { az: 45, el: ISO, half: [4.55, 3.7], shift: [0, -0.55] },
-      { az: 45, el: 11, half: [4.7, 3.25], shift: [0, -0.2] },
+      { az: 45, el: 11, half: [4.9, 3.25], shift: [0.25, -0.2] },
     ],
+    lift: 0,
+    tint: 0, // how far every line goes toward coral (view 1: all of them are being read)
+    allBeads: 0,
     pose(w) {
       const reach = REACH - DRAW * w[1]
       coreY = CORE_Y - 0.55 * w[1]
+      near = w[2]
       movePoint(stem, 1, { x: 0, y: coreY - 1.2, z: 0 })
+      cardAt.copy(cardRest).lerp(cardNear, near)
+      card.scale.setScalar(1 + 0.75 * near)
+      // the two lines make room for the figures as the card comes forward
+      rows.forEach((row, i) => {
+        row.position.y = lerp(ROWS[i][0], ROWS[i][1], near)
+      })
+      figures.scale.setScalar(Math.max(0.001, near))
+      note.copy(cardAt).y -= 0.32
+      // the card's near edge, half way up: where the line from the core arrives
+      const reachOfCard = 0.53 * card.scale.x
+      edgeOfCard.set(cardAt.x - reachOfCard, cardAt.y + 0.5 * card.scale.x, cardAt.z + reachOfCard)
       for (const f of focus) {
         const [dx, dz] = f.dir
         f.group.position.x = dx * reach
@@ -577,44 +664,53 @@ function buildAnswers(world, m, palette, p) {
         f.spot.set(dx * reach, THICK, dz * reach)
         f.path[0].set(dx * reach, THICK + f.height + 0.4, dz * reach)
         f.path[1].set(dx * 0.9, coreY - 0.55, dz * 0.9)
-        movePoint(f.wire, 0, f.path[0])
-        movePoint(f.wire, 1, f.path[1])
+        // on to the card's near edge, once the card has come forward
+        f.path[2].copy(f.path[1]).lerp(edgeOfCard, near)
+        f.path.forEach((point, n) => movePoint(f.wire, n, point))
       }
+      built.lift = w[1] * 1.2
+      built.tint = w[1] * 0.3
+      built.allBeads = w[1]
     },
     update({ time, still }) {
       const bob = still ? 0 : Math.sin(time * 0.9) * 0.07
       core.position.y = coreY + bob
       core.rotation.y = still ? 0.4 : 0.4 + time * 0.12
-      card.position.y = CARD_Y - bob * 0.6
+      card.position.copy(cardAt)
+      card.position.y -= bob * 0.6 * (1 - near)
     },
   }
+  return built
 }
 
-/** The four things and their twins: the twin does the job, and the result goes back
- *  through the glass to the real thing. Its views: side by side, in step (the twin sits
- *  over the business, thing for thing), through the glass. */
+/** The four things and their twins. Each click on it explains one more thing:
+ *    0  it mirrors: every thing has a twin, side by side through the glass
+ *    1  it works: closer in on the twin, agents move between the core and the things, every
+ *       line is live, and the job in hand is named
+ *    2  you decide: seen through the glass, the work stops at a gate on the pane until it is
+ *       approved */
 function buildHandoff(world, m, palette, p) {
   const SIZE = 4.6
   const THICK = 0.26
   const APART = 2.85
-  const OVER = 1.75 // how high the twin floats over the business when the two are in step
   const SCALE = 0.74
   const real = new Group()
   const twin = new Group()
+  real.position.x = -APART
+  twin.position.x = APART
   world.add(real, twin)
   real.add(p.box(SIZE, THICK, SIZE, 0, 0, 0))
-  // the twin's plate has a material of its own: over the business it thins to a sheet of glass
-  const sheet = new MeshLambertMaterial({ color: palette.solid, transparent: true })
-  const twinPlate = p.box(SIZE, THICK, SIZE, 0, 0, 0, sheet)
-  twin.add(twinPlate)
+  twin.add(p.box(SIZE, THICK, SIZE, 0, 0, 0))
   // in the middle of the real plate, the business; in the middle of the twin, its core
   real.add(p.box(0.95, 0.6, 0.95, 0, THICK, 0))
   real.add(p.box(0.5, 0.32, 0.5, 0.1, THICK + 0.6, -0.1))
   twin.add(p.drum(0.44, 0.3, 0, THICK, 0))
   twin.add(p.solid(new IcosahedronGeometry(0.3, 0), 0, THICK + 0.3 + 0.32, 0, m.facet))
 
-  const hub = new Vector3()
+  const hub = new Vector3(APART, THICK, 0)
   const kinds = things(p)
+  const callouts = []
+  const GATE_Y = 1.55 // where a line crosses the glass
   const focus = diamond(1.42).map(([x, z], i) => {
     const f = part(palette)
     // the twin's copy: frosted until it is the one at work
@@ -643,51 +739,81 @@ function buildHandoff(world, m, palette, p) {
     twin.add(f.group)
 
     // the work goes from the twin, through the glass, back to the real thing
-    f.path = [new Vector3(), new Vector3(), new Vector3()]
-    f.wire = p.line([[0, 0, 0], [0, 1, 0], [0, 2, 0]], f.link)
-    world.add(f.wire)
-    Object.assign(f, { spot: new Vector3(), hub, reach: 0.8 * SCALE, height: kinds[i][1] * SCALE, at: [x, z] })
+    const height = kinds[i][1] * SCALE
+    const lift = THICK + height + 0.12
+    const points = [[APART + x, lift, z], [0, GATE_Y, z], [-APART + x, lift, z]]
+    f.path = points.map((point) => new Vector3(...point))
+    world.add(p.line(points, f.link))
+    Object.assign(f, { spot: new Vector3(APART + x, THICK, z), hub, reach: 0.8 * SCALE, height, at: [x, z] })
+    // view 1 names the job in hand, over the twin of the thing in view
+    callouts.push({ view: 1, only: i, at: new Vector3(APART + x * 0.45, THICK + 1.5, z * 0.45) })
+    // view 2 says what the gate is, over the point where this thing's line meets the glass
+    callouts.push({ view: 2, only: i, at: new Vector3(0, GATE_Y + 0.62, z) })
     return f
   })
 
-  const paneEdge = new LineBasicMaterial({ color: palette.link, transparent: true, opacity: palette.linkOpacity })
   const pane = new Mesh(new PlaneGeometry(SIZE, 2.3), m.pane)
   pane.rotation.y = Math.PI / 2
   pane.position.set(0, 1.15, 0)
-  pane.add(new LineSegments(new EdgesGeometry(pane.geometry), paneEdge))
+  pane.add(new LineSegments(new EdgesGeometry(pane.geometry), m.link))
   world.add(pane)
-  return {
+
+  // view 1: the agents. Three small coral pieces on the twin's plate: two go round the
+  // core, and one works at the thing in view
+  const agents = [0, 1, 2].map(() => {
+    const agent = new Mesh(new IcosahedronGeometry(0.13, 0), m.accentLit)
+    agent.castShadow = true
+    world.add(agent)
+    return agent
+  })
+  // view 2: the gate. A ring on the glass with a tick in it, where the line in view crosses
+  const gate = new Group()
+  gate.add(p.ring(0.26, 0, m.mark, 40))
+  gate.add(p.line([[0, 0, 0.12], [-0.1, 0, 0.03], [0.12, 0, -0.14]], m.mark))
+  gate.rotation.z = Math.PI / 2 // the ring was drawn flat: stand it up in the plane of the glass
+  world.add(gate)
+
+  let working = 0
+  const built = {
     focus,
+    callouts,
     center: new Vector3(0, 0.95, 0),
     views: [
       { az: 45, el: ISO, half: [5.75, 3.2], shift: [0, -0.9] },
-      { az: 45, el: ISO, half: [4.4, 3.25], shift: [0, 0.15] },
+      { az: 45, el: ISO, half: [4.25, 2.75], shift: [1.75, -1.3] },
       { az: 68, el: 16, half: [4.65, 2.45], shift: [0, -0.6] },
     ],
-    pose(w, colors) {
-      const over = w[1]
-      real.position.x = -APART * (1 - over)
-      twin.position.set(APART * (1 - over), OVER * over, 0)
-      // over the business, the twin's plate would hide it: it thins to a sheet of glass
-      sheet.color.set(colors.solid)
-      sheet.opacity = 1 - 0.88 * over
-      sheet.depthWrite = over < 0.5
-      twinPlate.castShadow = over < 0.2
-      m.pane.opacity = colors.pane * (1 - over)
-      paneEdge.color.set(colors.link)
-      paneEdge.opacity = colors.linkOpacity * (1 - over)
-      hub.set(twin.position.x, twin.position.y + THICK, 0)
-      for (const f of focus) {
-        const [x, z] = f.at
-        const lift = THICK + f.height + 0.12
-        f.spot.set(twin.position.x + x, twin.position.y + THICK, z)
-        f.path[0].set(twin.position.x + x, twin.position.y + lift, z)
-        f.path[2].set(real.position.x + x, lift, z)
-        f.path[1].set((f.path[0].x + f.path[2].x) / 2, lerp(1.55, (f.path[0].y + f.path[2].y) / 2, over), z)
-        f.path.forEach((point, n) => movePoint(f.wire, n, point))
-      }
+    lift: 0,
+    tint: 0,
+    allBeads: 0,
+    stop: 0, // how firmly the bead is held at the glass (view 2: it waits there)
+    pose(w) {
+      working = w[1]
+      built.lift = w[1] * 1.4
+      built.tint = w[1] * 0.45
+      built.allBeads = w[1]
+      built.stop = w[2]
+      m.mark.opacity = w[2]
+      gate.scale.setScalar(Math.max(0.001, w[2]))
+      for (const agent of agents) agent.scale.setScalar(Math.max(0.001, working))
+    },
+    update({ index, time, still }) {
+      const [x, z] = focus[index].at
+      gate.position.set(0.02, GATE_Y, z)
+      const t = still ? 0.6 : time
+      agents.forEach((agent, n) => {
+        if (n === 0) {
+          // at work on the thing in view: it hops on the spot beside it
+          agent.position.set(APART + x * 0.62, THICK + 0.45 + Math.abs(Math.sin(t * 3.1)) * 0.22, z * 0.62)
+        } else {
+          const angle = t * 0.9 + n * Math.PI
+          agent.position.set(APART + Math.cos(angle) * 0.78, THICK + 0.95 + Math.sin(t * 1.7 + n) * 0.08, Math.sin(angle) * 0.78)
+        }
+        agent.rotation.y = t * 1.3 + n
+      })
     },
   }
+  return built
 }
 
 const BUILDERS = { stack: buildStack, graph: buildGraph, mirror: buildMirror, layers: buildLayers, answers: buildAnswers, handoff: buildHandoff }
@@ -719,13 +845,14 @@ function floorGrid(palette) {
  * Draws one scene into a canvas.
  * @param {HTMLCanvasElement} canvas
  * @param {{ kind: 'stack'|'graph'|'mirror'|'layers'|'answers'|'handoff', theme: 'light'|'dark', focus: number, still?: boolean,
- *           onLayout?: (points: object[], notes: object[]) => void }} options
+ *           onLayout?: (points: object[], notes: object[], words: object[]) => void }} options
  *   `still` draws single frames with no motion (reduced motion, screenshots);
  *   `onLayout` gets, in CSS pixels, where each answer's label belongs: `side` 1 hangs it
  *   under that point, -1 stands it over the point, 0 centres it on the point. `notes` are
  *   the points where a model's captions end (the names of the stack's layers), each with
  *   `shown` from 0 to 1. A label of the second set comes with `dx`, `dy` instead of `side`:
  *   the point is on the edge of its thing's stand, and the label lies that way from it.
+ *   `words` are where the words a view adds belong, each with `shown` from 0 to 1.
  */
 export function createTwinScene(canvas, { kind, theme, focus = 0, still = false, onLayout }) {
   let palette = PALETTES[theme] || PALETTES.light
@@ -743,6 +870,8 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     facet: new MeshLambertMaterial({ color: palette.solid, flatShading: true }),
     dot: new MeshLambertMaterial({ color: palette.dot }),
     plain: new MeshLambertMaterial({ color: 0xffffff }), // takes its colour per piece
+    accentLit: new MeshLambertMaterial({ color: palette.accent }),
+    mark: new LineBasicMaterial({ color: palette.accent, transparent: true, opacity: 0 }), // drawn only in the view that needs it
     paper: new MeshBasicMaterial({ color: 0xffffff }),
     ink: new MeshBasicMaterial({ color: 0x2a2b31 }),
     accentFlat: new MeshBasicMaterial({ color: palette.accent }),
@@ -773,15 +902,19 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   grid.position.y = -0.001
   world.add(floor, grid)
 
-  // a small coral bead that runs along the trace of the thing in view
-  const bead = new Mesh(new SphereGeometry(0.085, 20, 14), m.accentFlat)
-  bead.visible = false
-  world.add(bead)
-  const along = (path, t) => {
+  // small coral beads that run along the traces: one for the thing in view, and in a view
+  // that shows everything at work, one for each thing
+  const beads = built.focus.map(() => {
+    const bead = new Mesh(new SphereGeometry(0.085, 20, 14), m.accentFlat)
+    bead.visible = false
+    world.add(bead)
+    return bead
+  })
+  const along = (bead, path, t) => {
     const lengths = path.slice(1).map((point, i) => point.distanceTo(path[i]))
     let left = t * lengths.reduce((sum, length) => sum + length, 0)
     for (let i = 0; i < lengths.length; i += 1) {
-      if (left <= lengths[i] || i === lengths.length - 1) return bead.position.copy(path[i]).lerp(path[i + 1], Math.min(1, left / lengths[i]))
+      if (left <= lengths[i] || i === lengths.length - 1) return bead.position.copy(path[i]).lerp(path[i + 1], Math.min(1, left / (lengths[i] || 1e-6)))
       left -= lengths[i]
     }
     return bead.position
@@ -831,8 +964,9 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
       const a = amount[i]
       f.material.color.copy(f.rest ? rest.set(f.rest) : white).lerp(coral, a)
       if (f.ghost) f.material.opacity = lerp(f.restOpacity ?? palette.ghost, 0.92, a)
-      f.link.color.set(palette.link).lerp(coral, a)
-      f.link.opacity = lerp(palette.linkOpacity, 1, a)
+      // a view can bring every line up (`lift`) and part of the way to coral (`tint`)
+      f.link.color.set(palette.link).lerp(coral, Math.max(a, built.tint || 0))
+      f.link.opacity = lerp(Math.min(1, palette.linkOpacity * (1 + (built.lift || 0))), 1, a)
       f.group.position.y = baseY[i] + f.rise * a
     })
     built.paint?.(amount, palette, coral)
@@ -866,6 +1000,10 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     onLayout(
       built.focus.map((f, i) => (f.spot ? outside(f, f.rise * amount[i]) : { ...onScreenAt(f.anchor, f.rise * amount[i]), side: f.side })),
       (built.notes || []).map((point) => ({ ...onScreenAt(point), shown: built.notesShown ?? 1 })),
+      // the words a view adds to the model: shown as far as the model is in that view, and,
+      // where a word belongs to one thing, as far as that thing is the one in view
+      // (a word with `under` goes under that thing's label instead of at its own point)
+      (built.callouts || []).map((c) => ({ ...onScreenAt(c.at), under: c.under, shown: weight[c.view] * (c.only === undefined ? 1 : amount[c.only]) })),
     )
   }
 
@@ -899,9 +1037,15 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     paint()
     world.rotation.y = still ? 0 : Math.sin(time * 0.32) * SWAY + turn
     built.update?.({ index, time, still, ease })
-    const path = built.focus[index].path
-    bead.visible = !!path && amount[index] > 0.6
-    if (bead.visible) along(path, still ? 0.5 : (time * 0.4) % 1)
+    beads.forEach((bead, i) => {
+      const path = built.focus[i].path
+      bead.visible = !!path && (amount[i] > 0.6 || (built.allBeads || 0) > 0.5)
+      if (!bead.visible) return
+      // each bead a little out of step with the others; a view can hold the bead in view
+      // half way (`stop`: at the glass, waiting)
+      const t = still ? 0.5 : (time * 0.4 + i * 0.23) % 1
+      along(bead, path, i === index ? Math.min(t, lerp(1, 0.5, built.stop || 0)) : t)
+    })
     renderer.render(scene, camera)
     layout()
     return moving
@@ -966,6 +1110,9 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     aspect: views[0].half[0] / views[0].half[1],
     /** How many views the model has. */
     views: views.length,
+    /** The words each view adds to the model: for every one, its view and its place in that
+     *  view's list. `onLayout` gets their positions in this order. */
+    callouts: (built.callouts || []).map((c, i, all) => ({ view: c.view, n: all.slice(0, i).filter((other) => other.view === c.view && other.only === undefined).length, only: c.only })),
     /** Move to view `i`: the camera and the model's pose glide there. */
     setView(i) {
       view = ((i % views.length) + views.length) % views.length
@@ -982,6 +1129,8 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
       m.facet.color.set(palette.solid)
       m.dot.color.set(palette.dot)
       m.accentFlat.color.set(palette.accent)
+      m.accentLit.color.set(palette.accent)
+      m.mark.color.set(palette.accent)
       m.edge.color.set(palette.edge)
       m.edge.opacity = palette.edgeOpacity
       m.ghostEdge.color.set(palette.link)

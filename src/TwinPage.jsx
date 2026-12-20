@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { setupAnalytics, track } from './analytics.js'
-import { ANSWERS, TWIN_JOBS, TWIN_PARTS } from './content-keys.js'
+import { ANSWERS, TWIN_JOBS, TWIN_PARTS, TWIN_STEPS } from './content-keys.js'
 import { listOf } from './copy.js'
 import { Header, useTheme } from './Header.jsx'
 import { Book, BookButton, Faq, Logos, Proof, SiteFooter, Steps, useTabSize } from './sections.jsx'
 import { has, rich, t, version } from './site.jsx'
+import { Swap } from './Swap.jsx'
 import { TwinStage } from './twin/TwinStage.jsx'
 
 /** A small isometric mark for each part of the twin: one thing, two linked, one acted on. */
@@ -57,9 +58,39 @@ function Parts() {
   )
 }
 
+/** The words of a model that explains itself in steps, read from the page's copy under
+ *  `prefix` (twin, ask or work): one sentence per step, and the words each step writes on
+ *  the model itself. A model with no steps has none. */
+function stepsOf(prefix) {
+  if (!has(`${prefix}.step_1`)) return { texts: [], words: [] }
+  return {
+    texts: TWIN_STEPS.map((n) => t(`${prefix}.step_${n}`)),
+    words: TWIN_STEPS.map((n) => (has(`${prefix}.step_${n}.words`) ? listOf(t(`${prefix}.step_${n}.words`)) : [])),
+  }
+}
+
+/** The sentence for the step in sight, with its place among the steps. Each sentence is
+ *  on the page at once (Swap), so a longer one never moves what is under it. */
+function StepText({ texts, view, className }) {
+  if (!texts.length) return null
+  return (
+    <Swap keys={texts.map((_, i) => String(i))} current={String(view)} className={className} moved>
+      {(i) => (
+        <p>
+          <span className="step-count">
+            {Number(i) + 1}/{texts.length}
+          </span>
+          {texts[Number(i)]}
+        </p>
+      )}
+    </Swap>
+  )
+}
+
 /** What the twin does: "ask it" and "let it work", each with its own model. Both follow the
- *  answer picked on the page, so the same thing is in view in all three models. */
-function Jobs({ theme, answer, pick, tabSize }) {
+ *  answer picked on the page, so the same thing is in view in all three models. A click on
+ *  a model moves it to its next step, and the line under the card says what it now shows. */
+function Jobs({ theme, answer, pick, tabSize, steps, turn, hint }) {
   const labels = ANSWERS.map((n) => t(`answer.${n}.label`))
   return (
     <>
@@ -81,17 +112,26 @@ function Jobs({ theme, answer, pick, tabSize }) {
               theme={theme}
               focus={Number(answer) - 1}
               labels={labels}
-              views={listOf(t(`${job}.views`))}
+              view={steps[job].view}
+              words={steps[job].words}
               turn={t('twin.turn')}
+              hint={hint}
+              onTurn={() => turn(job)}
               onPick={(index) => pick(String(index + 1), job)}
               description={t(`${job}.picture`)}
             />
             <p className="eyebrow">{t(`${job}.title`)}</p>
-            <div className="job-copy" key={answer}>
-              <h3>{t(`${job}.${answer}.heading`)}</h3>
-              <p>{t(`${job}.${answer}.body`)}</p>
+            <Swap keys={ANSWERS.map(String)} current={answer} itemClass="job-copy" moved>
+              {(n) => (
+                <>
+                  <h3>{t(`${job}.${n}.heading`)}</h3>
+                  <p>{t(`${job}.${n}.body`)}</p>
+                </>
+              )}
+            </Swap>
+            <div aria-live="polite">
+              <StepText texts={steps[job].texts} view={steps[job].view} className="job-line" />
             </div>
-            <p className="job-line">{t(`${job}.line`)}</p>
           </article>
         ))}
       </div>
@@ -107,6 +147,20 @@ export default function TwinPage() {
   const [answer, setAnswer] = useState(String(ANSWERS[0]))
   const [picked, setPicked] = useState(false)
   const tabSize = useTabSize()
+
+  // Each model that explains itself in steps: its words, and the step it is on. A click on
+  // the model goes to its next step, and round again.
+  const models = useMemo(() => ({ twin: stepsOf('twin'), ask: stepsOf('ask'), work: stepsOf('work') }), [])
+  const [views, setViews] = useState({ twin: 0, ask: 0, work: 0 })
+  const [turned, setTurned] = useState(false)
+  const turn = (model) => {
+    const to = (views[model] + 1) % models[model].texts.length
+    setViews({ ...views, [model]: to })
+    setTurned(true)
+    track('twin_step_changed', { model, step: to + 1 })
+  }
+  const steps = Object.fromEntries(Object.entries(models).map(([model, words]) => [model, { ...words, view: views[model] }]))
+  const canTurn = models.twin.texts.length > 0
 
   useEffect(() => {
     setupAnalytics()
@@ -142,18 +196,26 @@ export default function TwinPage() {
               <p className="hero-sub">{rich('hero.sub')}</p>
             </div>
 
-            <TwinStage
-              kind={t('twin.scene')}
-              name={version.slug}
-              theme={theme}
-              focus={Number(answer) - 1}
-              labels={ANSWERS.map((n) => t(`answer.${n}.label`))}
-              notes={has('twin.layers') ? listOf(t('twin.layers')) : []}
-              views={has('twin.views') ? listOf(t('twin.views')) : []}
-              turn={has('twin.turn') ? t('twin.turn') : ''}
-              onPick={(index) => pick(String(index + 1), 'model')}
-              description={t('twin.picture')}
-            />
+            <div className="twin-figure">
+              <TwinStage
+                kind={t('twin.scene')}
+                name={version.slug}
+                theme={theme}
+                focus={Number(answer) - 1}
+                labels={ANSWERS.map((n) => t(`answer.${n}.label`))}
+                notes={has('twin.layers') ? listOf(t('twin.layers')) : []}
+                view={steps.twin.view}
+                words={steps.twin.words}
+                turn={canTurn ? t('twin.turn') : ''}
+                hint={!turned}
+                onTurn={canTurn ? () => turn('twin') : undefined}
+                onPick={(index) => pick(String(index + 1), 'model')}
+                description={t('twin.picture')}
+              />
+              <div aria-live="polite">
+                <StepText texts={steps.twin.texts} view={steps.twin.view} className="twin-caption" />
+              </div>
+            </div>
 
             <div className="twin-ask">
               <p className="hero-question" id="hero-question">
@@ -170,12 +232,18 @@ export default function TwinPage() {
               </div>
 
               <GlassCard className="answer-card">
-                <div aria-live="polite">
-                  <div className={picked ? 'answer-copy is-picked' : 'answer-copy'} key={answer}>
-                    <h2>{rich(`answer.${answer}.heading`)}</h2>
-                    <p>{rich(`answer.${answer}.body`)}</p>
-                  </div>
-                </div>
+                <Swap keys={ANSWERS.map(String)} current={answer} itemClass="answer-copy" moved={picked}>
+                  {(n) => (
+                    <>
+                      <h2>{rich(`answer.${n}.heading`)}</h2>
+                      <p>{rich(`answer.${n}.body`)}</p>
+                    </>
+                  )}
+                </Swap>
+                {/* a screen reader hears the new answer; the four above are one visible and three hidden */}
+                <p className="sr-only" role="status">
+                  {picked ? t(`answer.${answer}.heading`) : ''}
+                </p>
                 <div className="answer-action">
                   <BookButton placement="answer" />
                 </div>
@@ -194,7 +262,7 @@ export default function TwinPage() {
               {rich('twin.heading')}
             </h2>
             <p className="twin-definition">{t('twin.definition')}</p>
-            {has('jobs.pick') ? <Jobs theme={theme} answer={answer} pick={pick} tabSize={tabSize} /> : <Parts />}
+            {has('jobs.pick') ? <Jobs theme={theme} answer={answer} pick={pick} tabSize={tabSize} steps={steps} turn={turn} hint={!turned} /> : <Parts />}
           </div>
         </section>
 

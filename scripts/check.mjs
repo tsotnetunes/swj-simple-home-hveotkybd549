@@ -16,7 +16,7 @@ import {
   TWIN_LAYOUTS,
   TWIN_PART_KEYS,
   TWIN_SCENES,
-  TWIN_VIEWS,
+  TWIN_STEP_WORDS,
   VERSION_MUST_SET,
   VERSION_ONLY,
 } from '../src/content-keys.js'
@@ -176,11 +176,14 @@ for (const v of versions.filter((page) => page.folder === 't')) {
   const models = [['twin.scene', v.slug], ...(hasJobs ? TWIN_JOBS.map((job) => [`${job}.scene`, `${v.slug}-${job}`]) : [])]
   for (const [key] of models) if (!TWIN_SCENES.includes(v.own[key])) fail(`${v.path}: ${key} is one of ${TWIN_SCENES.join(', ')}.`)
   if (hasJobs && v.own['twin.layers'].split(',').length !== 3) fail(`${v.path}: twin.layers names the three layers, top to bottom, with commas between.`)
-  // a model's views are named in order, one name for each view its scene has
-  for (const [sceneKey, viewsKey] of hasJobs ? [['twin.scene', 'twin.views'], ...TWIN_JOBS.map((job) => [`${job}.scene`, `${job}.views`])] : []) {
-    const want = TWIN_VIEWS[v.own[sceneKey]]
-    const names = v.own[viewsKey].split(',').map((name) => name.trim()).filter(Boolean)
-    if (names.length !== want || new Set(names).size !== want) fail(`${v.path}: ${viewsKey} needs ${want} different names, one for each view of the "${v.own[sceneKey]}" model.`)
+  // the words a step writes on its model: as many as the scene has places for
+  for (const [sceneKey, prefix] of hasJobs ? [['twin.scene', 'twin'], ...TWIN_JOBS.map((job) => [`${job}.scene`, job])] : []) {
+    const places = TWIN_STEP_WORDS[v.own[sceneKey]]
+    if (!places) fail(`${v.path}: ${sceneKey} must be a model that explains itself in steps (${Object.keys(TWIN_STEP_WORDS).join(', ')}).`)
+    for (const [n, want] of Object.entries(places || {})) {
+      const words = (v.own[`${prefix}.step_${n}.words`] || '').split(',').map((word) => word.trim()).filter(Boolean)
+      if (words.length !== want) fail(`${v.path}: ${prefix}.step_${n}.words needs ${want} ${want === 1 ? 'entry' : 'entries'}, with commas between, and has ${words.length}.`)
+    }
   }
   if (!TWIN_LAYOUTS.includes(v.own['twin.layout'])) fail(`${v.path}: twin.layout is one of ${TWIN_LAYOUTS.join(', ')}.`)
   if (!/digital twin/i.test(v.own['hero.heading'] || '')) fail(`${v.path}: a twin page's headline says "digital twin".`)

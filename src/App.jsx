@@ -5,6 +5,7 @@ import { ANSWERS } from './content-keys.js'
 import { Header, useTheme } from './Header.jsx'
 import { Book, BookButton, Faq, Logos, Proof, SiteFooter, Steps, useTabSize } from './sections.jsx'
 import { has, rich, t } from './site.jsx'
+import { Swap } from './Swap.jsx'
 
 export default function App() {
   const [theme, setTheme] = useTheme()
@@ -60,12 +61,18 @@ export default function App() {
             </div>
 
             <GlassCard className="answer-card">
-              <div aria-live="polite">
-                <div className={picked ? 'answer-copy is-picked' : 'answer-copy'} key={answer}>
-                  <h2>{rich(`answer.${answer}.heading`)}</h2>
-                  <p>{rich(`answer.${answer}.body`)}</p>
-                </div>
-              </div>
+              <Swap keys={ANSWERS.map(String)} current={answer} itemClass="answer-copy" moved={picked}>
+                {(n) => (
+                  <>
+                    <h2>{rich(`answer.${n}.heading`)}</h2>
+                    <p>{rich(`answer.${n}.body`)}</p>
+                  </>
+                )}
+              </Swap>
+              {/* a screen reader hears the new answer; the four above are one visible and three hidden */}
+              <p className="sr-only" role="status">
+                {picked ? t(`answer.${answer}.heading`) : ''}
+              </p>
               <div className="answer-action">
                 <BookButton placement="answer" />
               </div>
