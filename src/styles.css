@@ -1206,6 +1206,18 @@
 /* what the twin does: two more models, which follow the answer picked on the page */
 /* The switch of a model: which of the four things it shows. It sits right under the
    model, and the choice made is in the coral that thing has on the model. */
+@property --pill-left {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --pill-right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 .thing-switch {
   container-type: inline-size;
   display: flex;
@@ -1213,24 +1225,136 @@
   max-width: 100%;
 }
 
-.thing-switch .thing-on {
-  background: var(--color-accent);
+.thing-row {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.05);
+  touch-action: manipulation;
 }
 
-.thing-switch [role='radio'][aria-checked='true'],
-.thing-switch [role='radio'][aria-checked='true']:hover {
+[data-theme='dark'] .thing-row {
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* one choice; the three sizes are the kit's own rows (28, 32 and 40 px) */
+.thing-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: #737373;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition: color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.thing-option .thing-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.is-sm .thing-option {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.is-sm .thing-option .thing-mark {
+  width: 14px;
+  height: 14px;
+}
+
+.is-lg .thing-option {
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+[data-theme='dark'] .thing-option {
+  color: #a1a1a1;
+}
+
+@media (hover: hover) {
+  .thing-row > .thing-option:hover {
+    color: #171717;
+  }
+
+  [data-theme='dark'] .thing-row > .thing-option:hover {
+    color: #fff;
+  }
+}
+
+.thing-row > .thing-option:focus-visible {
+  box-shadow: 0 0 0 2px #3291ff;
+}
+
+/* The coral pill: the same row again, in coral with dark words, cut to the choice made.
+   Both sides move the same way, the back one a moment after the front one, so the pill
+   stretches a little toward the choice and settles on it. */
+.thing-pill {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  clip-path: inset(var(--pill-top, 4px) var(--pill-right) var(--pill-bottom, 4px) var(--pill-left) round 999px);
+  pointer-events: none;
+}
+
+.thing-pill .thing-option,
+[data-theme='dark'] .thing-pill .thing-option {
   color: #16171b;
+  cursor: default;
+}
+
+.thing-pill[data-move='right'] {
+  transition:
+    --pill-right 340ms cubic-bezier(0.32, 0.08, 0.16, 1),
+    --pill-left 340ms cubic-bezier(0.32, 0.08, 0.16, 1) 45ms;
+}
+
+.thing-pill[data-move='left'] {
+  transition:
+    --pill-left 340ms cubic-bezier(0.32, 0.08, 0.16, 1),
+    --pill-right 340ms cubic-bezier(0.32, 0.08, 0.16, 1) 45ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thing-pill[data-move] {
+    transition: none;
+  }
 }
 
 /* On a phone the choices sit closer so the small pictures still fit beside the words;
    where even that is too wide (a small phone) the words stand alone. */
 @container (max-width: 430px) {
-  .thing-switch [role='radio'] {
+  .thing-switch .thing-option {
     padding-inline: 8px;
     gap: 4px;
   }
 
-  .job .thing-switch [role='radio'] {
+  .job .thing-switch .thing-option {
     padding-inline: 6px;
   }
 }

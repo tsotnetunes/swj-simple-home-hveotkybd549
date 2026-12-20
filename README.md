@@ -79,9 +79,13 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
   twin is made of, in three parts (`twin.part_1` to `twin.part_3`). Twin 4 shows what the
   twin does instead: two more models, "ask it" and "let it work" (the `ask.*` and `work.*`
   keys, with a line for each of the four answers). All three of its models show the same
-  four things, and each has its own switch right under it (`ThingSwitch` in
-  `src/TwinPage.jsx`): the four things in miniature, the one picked in the coral it has on
-  the model. A switch, or a label on a model, moves that model and its card only; the
+  four things, and each has its own switch right under it (`src/ThingSwitch.jsx`): the
+  four things in miniature, the one picked in the coral it has on the model. The coral is
+  one pill that slides from the old choice to the new one and stays coral all the way: a
+  second copy of the row, in coral with dark words, cut to the pill's shape, so a word is
+  dark only where the coral covers it. (The kit's glass selector goes clear while it
+  travels, which reads as black on a dark page, so these switches do not use it; the radio
+  group, its one tab stop and its arrow keys are still the kit's.) A switch, or a label on a model, moves that model and its card only; the
   answer card on the first screen follows the first model's switch. On a phone the choices
   sit closer so the miniatures still fit; on a small phone the words stand alone.
 - Every model has a tap mark in its top corner (`.twin-tap`): a dot in a ring, with a

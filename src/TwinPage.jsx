@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GlassCard } from '@/components/liquid-glass'
 import { setupAnalytics, track } from './analytics.js'
 import { ANSWERS, TWIN_JOBS, TWIN_PARTS, TWIN_STEPS } from './content-keys.js'
 import { listOf } from './copy.js'
@@ -7,6 +7,7 @@ import { Header, useTheme } from './Header.jsx'
 import { Book, BookButton, Faq, Logos, Proof, SiteFooter, Steps, useTabSize } from './sections.jsx'
 import { has, rich, t, version } from './site.jsx'
 import { Swap } from './Swap.jsx'
+import { ThingSwitch } from './ThingSwitch.jsx'
 import { TwinStage } from './twin/TwinStage.jsx'
 
 /** A small isometric mark for each part of the twin: one thing, two linked, one acted on. */
@@ -55,63 +56,6 @@ function Parts() {
         </li>
       ))}
     </ol>
-  )
-}
-
-/** Each thing as it stands on the models, in miniature: three balls, two pawns, a pile of
- *  cards, a pile of coins. */
-function ThingMark({ index }) {
-  return (
-    <svg className="thing-mark" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
-      {index === 0 && (
-        <>
-          <circle cx="4.6" cy="10.6" r="2.7" />
-          <circle cx="11.4" cy="10.6" r="2.7" />
-          <circle cx="8" cy="4.9" r="2.7" />
-        </>
-      )}
-      {index === 1 && (
-        <>
-          <circle cx="4.7" cy="4.4" r="2.1" />
-          <path d="M1.9 14 3.6 7.2h2.2L7.5 14Z" />
-          <circle cx="11.3" cy="4.4" r="2.1" />
-          <path d="M8.5 14l1.7-6.8h2.2L14.1 14Z" />
-        </>
-      )}
-      {index === 2 && (
-        <>
-          <path d="M1.5 4.6 9.3 2.2l5.2 2.6-7.8 2.4Z" />
-          <path d="M1.5 7.6l5.2 2.6 7.8-2.4v1.5l-7.8 2.4-5.2-2.6Z" />
-          <path d="M1.5 10.9l5.2 2.6 7.8-2.4v1.5l-7.8 2.4-5.2-2.6Z" opacity="0.75" />
-        </>
-      )}
-      {index === 3 && (
-        <>
-          <ellipse cx="8" cy="4.3" rx="5.6" ry="2.3" />
-          <path d="M2.4 6.9c1 1.1 3.1 1.8 5.6 1.8s4.6-.7 5.6-1.8v1.6c0 1.3-2.5 2.3-5.6 2.3S2.4 9.8 2.4 8.5Z" />
-          <path d="M2.4 10.4c1 1.1 3.1 1.8 5.6 1.8s4.6-.7 5.6-1.8V12c0 1.3-2.5 2.3-5.6 2.3S2.4 13.3 2.4 12Z" opacity="0.75" />
-        </>
-      )}
-    </svg>
-  )
-}
-
-/** The switch of one model: which of the four things it shows. It sits right under its
- *  model, and the choice made is in the coral the thing has on the model. Every model has
- *  its own. With `marks`, each choice carries its thing in miniature: only for a page whose
- *  four things are the ones the marks draw (leads, students, tickets, cash). */
-function ThingSwitch({ label, size, value, onChange, marks = false, className = '' }) {
-  return (
-    <div className={`thing-switch ${className}`.trim()}>
-      <GlassTabs
-        aria-label={label}
-        size={size}
-        value={value}
-        onValueChange={onChange}
-        highlightClassName="thing-on"
-        options={ANSWERS.map((n, index) => ({ value: String(n), label: t(`answer.${n}.label`), icon: marks ? <ThingMark index={index} /> : undefined }))}
-      />
-    </div>
   )
 }
 
