@@ -117,6 +117,10 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
   little too far and back), lines drawing on, words, then dots. The pointer turns the
   model with some weight. `leap()` on a scene reports the furthest a dot went in one
   frame, for tests.
+- A model never leaves its frame. The camera goes first into a step that needs more room
+  and last into one that needs less, and each model names the points that must stay in
+  sight (`reach`): if a move would carry one out, the camera stands back just enough
+  (`stoodBack()` reports how much, for tests). At rest this changes nothing.
 - With "reduce motion" on, the model does not turn or glide: it is redrawn once per change.
 - A word between `*stars*` in a twin page's headline is set in coral.
 

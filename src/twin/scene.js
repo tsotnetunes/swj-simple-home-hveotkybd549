@@ -577,6 +577,10 @@ function buildLayers(world, m, palette, p, kit) {
   })
 
   const notes = [2, 1, 0].map(() => new Vector3(-half, 0, half))
+  // what must stay in the frame: the corners of the bottom plate and of the top one, and
+  // the top of each thing and of the core
+  const corners = [[half, half], [-half, half], [half, -half], [-half, -half]]
+  const reach = [...corners.map(([x, z]) => new Vector3(x, 0, z)), ...corners.map(([x, z]) => new Vector3(x, 0, z)), ...spots.map(([x, z]) => new Vector3(x, 0, z)), new Vector3()]
   const dotColor = new Color()
   const pale = new Color()
   const white = new Color(0xffffff)
@@ -585,13 +589,14 @@ function buildLayers(world, m, palette, p, kit) {
     callouts,
     center: new Vector3(0, 1.95, 0),
     views: [
-      { az: 45, el: ISO, half: [4.95, 3.3], shift: [0, -0.85] },
-      { az: 45, el: ISO, half: [6.6, 5.05], shift: [-0.45, 0.8] },
+      { az: 45, el: ISO, half: [4.95, 3.55], shift: [0, -0.85] },
+      { az: 45, el: ISO, half: [6.6, 5.2], shift: [-0.45, 0.8] },
       { az: 0, el: 58, half: [4.15, 3.8], shift: [0, -0.5] },
     ],
     // the three layers, named at their left corners, top to bottom
     notes,
     notesShown: 0,
+    reach,
     lift: 0, // how much brighter every trace is (view 1 shows them all)
     pose(w) {
       shut = w[0]
@@ -599,8 +604,8 @@ function buildLayers(world, m, palette, p, kit) {
       fold = w[2]
       // the block opens from the bottom: the lower gap first, the upper one a beat later,
       // each a little too far and back
-      const y1 = lerp(SHUT, OPENED, kit.settle(kit.stage(open, 0, 0.68), 1.1))
-      const y2 = y1 + lerp(SHUT, OPENED, kit.settle(kit.stage(open, 0.1, 0.82), 1.1))
+      const y1 = lerp(SHUT, OPENED, kit.settle(kit.stage(open, 0, 0.68), 0.85))
+      const y2 = y1 + lerp(SHUT, OPENED, kit.settle(kit.stage(open, 0.1, 0.82), 0.85))
       // seen from above, the two lower layers fold flat into the top plate, and the posts
       // and traces fold away with them: only the business and its links are left
       const folded = kit.inOut(kit.stage(fold, 0, 0.7))
@@ -647,6 +652,11 @@ function buildLayers(world, m, palette, p, kit) {
         join.beside.y = surface
       }
       hub.set(0, y2 + top, 0)
+      for (let n = 4; n < 8; n += 1) reach[n].y = y2 + top
+      focus.forEach((f, n) => {
+        reach[8 + n].y = y2 + top + f.height + 0.32
+      })
+      reach[12].y = y2 + top + 1.3
       notes[0].y = y2 + THICK / 2
       notes[1].y = y1 + THICK / 2
       notes[2].y = THICK / 2
@@ -846,13 +856,20 @@ function buildAnswers(world, m, palette, p, kit) {
   let spin = 0.4
   let was = 0
   let written = 1
+  // what must stay in the frame: the rim of the platform, the top of the core, and the
+  // upper corners of the bubble and of the card
+  const rim = Array.from({ length: 8 }, (_, n) => new Vector3(Math.cos((n * Math.PI) / 4) * 4.1, 0, Math.sin((n * Math.PI) / 4) * 4.1))
+  const coreTop = new Vector3()
+  const bubbleTop = new Vector3()
+  const cardTop = new Vector3()
   const built = {
     focus,
     callouts,
+    reach: [...rim, coreTop, bubbleTop, cardTop],
     center: new Vector3(0, 1.8, 0),
     views: [
       { az: 45, el: ISO, half: [4.55, 3.7], shift: [0, -0.55] },
-      { az: 45, el: ISO, half: [4.25, 3.45], shift: [0, -0.62] },
+      { az: 45, el: ISO, half: [4.37, 3.55], shift: [0, -0.62] },
       { az: 45, el: 11, half: [5.05, 3.35], shift: [0.25, 0.12] },
     ],
     lift: 0,
@@ -950,6 +967,9 @@ function buildAnswers(world, m, palette, p, kit) {
       tell.points[1].copy(edgeOfCard).setY(card.position.y + 0.5 * card.scale.x)
       ask.build()
       tell.build()
+      coreTop.set(0, core.position.y + 1.25, 0)
+      bubbleTop.set(bubble.position.x - 0.46, bubble.position.y + 0.9, bubble.position.z + 0.46)
+      cardTop.set(card.position.x + 0.53 * card.scale.x, card.position.y + card.scale.x, card.position.z - 0.53 * card.scale.x)
       if (first > 0.5) {
         const show = kit.stage(first, 0.9, 1)
         if (still) {
@@ -1113,12 +1133,20 @@ function buildHandoff(world, m, palette, p, kit) {
     center: new Vector3(0, 0.95, 0),
     views: [
       { az: 45, el: ISO, half: [5.75, 3.3], shift: [0, -1.05] },
-      { az: 39, el: ISO, half: [5.6, 3.2], shift: [0.2, -1.05] },
+      { az: 39, el: ISO, half: [5.95, 3.4], shift: [0.1, -1.05] },
       { az: 60, el: 27, half: [5.3, 3.0], shift: [0, -0.85] },
     ],
     // the two plates, named under them: the real one under its left corner, the twin under
     // its near corner (the two corners that stay clear of the other plate in every view)
     notes: [new Vector3(-APART - half, 0, half), new Vector3(APART + half, 0, half)],
+    // what must stay in the frame: the corners of both plates, and the top of the glass
+    reach: [
+      ...[-APART, APART].flatMap((x) => [[half, half], [-half, half], [half, -half], [-half, -half]].map(([dx, dz]) => new Vector3(x + dx, 0, dz))),
+      new Vector3(0, 2.3, half),
+      new Vector3(0, 2.3, -half),
+      new Vector3(-APART, 1.5, 0),
+      new Vector3(APART, 1.4, 0),
+    ],
     notesShown: 1,
     lift: 0,
     tint: 0,
@@ -1310,6 +1338,11 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   const weight = views.map((_, i) => (i === 0 ? 1 : 0))
   const left = weight.slice()
   const eased = weight.slice()
+  const leftEased = weight.slice()
+  // The camera goes first into a view that needs more room, and last into one that needs
+  // less: the model is never larger than its frame on the way.
+  let roomier = true
+  const roomOf = (v) => v.half[0] * v.half[1]
   const blend = (pick) => {
     let sum = 0
     let all = 0
@@ -1321,15 +1354,35 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   }
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
   let pixelsPerUnit = 1
+  const inFrame = new Vector3()
+  const ROOM = 0.3 // the least room kept between the model and the edge of its frame
+  let stoodBack = 1 // for tests: the most the camera has had to stand back to keep the model in
   const aim = () => {
     const az = radians(blend((v) => v.az))
     const el = radians(blend((v) => v.el))
     camera.position.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).multiplyScalar(40).add(built.center)
     camera.lookAt(built.center)
+    camera.updateMatrixWorld()
     const aspect = width / height
-    const halfH = Math.max(blend((v) => v.half[1]), blend((v) => v.half[0]) / aspect)
+    let halfH = Math.max(blend((v) => v.half[1]), blend((v) => v.half[0]) / aspect)
     const sx = blend((v) => v.shift[0])
     const sy = blend((v) => v.shift[1])
+    // The frame always holds the model. A model names the points that must stay in sight
+    // (`reach`); where a move would carry one of them out (a part swings a little too far,
+    // two moves overlap), the camera stands back just enough. At rest it changes nothing.
+    if (built.reach) {
+      let wider = 0
+      for (const point of built.reach) {
+        inFrame.copy(point).applyMatrix4(world.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+        wider = Math.max(wider, (Math.abs(inFrame.x - sx) + ROOM) / (halfH * aspect), (Math.abs(inFrame.y - sy) + ROOM) / halfH)
+      }
+      // (it starts to stand back a little before it must, so the camera never jerks)
+      const KNEE = 0.05
+      if (wider > 1 - KNEE) wider = wider >= 1 + KNEE ? wider : 1 + (wider - 1 + KNEE) ** 2 / (4 * KNEE)
+      else wider = 1
+      halfH *= wider
+      stoodBack = Math.max(stoodBack, wider)
+    }
     Object.assign(camera, { left: -halfH * aspect + sx, right: halfH * aspect + sx, top: halfH + sy, bottom: -halfH + sy })
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
@@ -1446,9 +1499,10 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
       if (amount[i] !== goal) moving = true
     })
     moved = still ? 1 : Math.min(1, moved + dt / MOVE)
+    const lead = inOut(roomier ? stage(moved, 0, 0.58) : stage(moved, 0.34, 1))
     for (let i = 0; i < weight.length; i += 1) {
       weight[i] = lerp(left[i], i === view ? 1 : 0, moved)
-      eased[i] = inOut(weight[i])
+      eased[i] = lerp(leftEased[i], i === view ? 1 : 0, lead)
     }
     risen.forEach((spring, i) => {
       spring.to = i === index ? 1 : 0
@@ -1456,8 +1510,6 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
       else spring.step(dt)
     })
     built.pose?.(weight, palette)
-    aim()
-    paint()
     // the model sways on two slow rhythms, so it never quite repeats, and leans after the
     // pointer with some weight
     const follow = 1 - Math.exp(-dt * 3.2)
@@ -1466,6 +1518,9 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     world.rotation.y = still ? 0 : (Math.sin(time * 0.29) * 0.72 + Math.sin(time * 0.47 + 1.3) * 0.28) * SWAY + turned
     world.rotation.x = tipped
     world.scale.setScalar(1 + (still ? 0 : pressed.step(dt) * 0.012))
+    world.updateMatrixWorld()
+    aim()
+    paint()
     // the dots: a model places its own in `update`, then every stream moves on. In a still
     // frame they stand where a moment in the middle of things would find them.
     const clock = still ? STILL_AT : time
@@ -1545,6 +1600,12 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
       kit.flow.leap = 0
       return most
     },
+    /** For tests: the most the camera has had to stand back to keep the model in its frame (1 = never). */
+    stoodBack: () => {
+      const most = stoodBack
+      stoodBack = 1
+      return most
+    },
     /** How many views the model has. */
     views: views.length,
     /** The words each view adds to the model: for every one, its view and its place in that
@@ -1554,7 +1615,11 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     setView(i) {
       const next = ((i % views.length) + views.length) % views.length
       if (next === view) return
-      for (let n = 0; n < weight.length; n += 1) left[n] = weight[n]
+      for (let n = 0; n < weight.length; n += 1) {
+        left[n] = weight[n]
+        leftEased[n] = eased[n]
+      }
+      roomier = roomOf(views[next]) >= roomOf(views[view])
       view = next
       moved = 0
       pressed.kick(-2.4)
