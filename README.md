@@ -92,21 +92,31 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
   each model from `public/twins/`. `npm run shots` makes those pictures too, so run it after
   a change to a scene (`npm run shots -- t` retakes the twin pages only).
 - A model of the second set explains itself in three steps, and a click anywhere on it
-  goes to the next. Each step is one idea, and the change of shape carries it:
-  - the stack is a closed block with the four things on top; then it opens into an
-    exploded view, with its layers named, the tool each thing comes from named over its
-    block and a trace from tool to records to thing; then it is seen from above, the things
-    joined, with a bead running along each join the way it reads;
-  - "ask it" shows a question going into the core and an answer coming out; then all four
-    things being read at once; then the answer brought forward with its figures;
-  - "let it work" shows the two plates, named (`work.sides`); then one agent for each
-    thing going between the core and its thing; then a draft that leaves the twin, waits
-    at a gate on the glass, is approved and goes on.
+  goes to the next. Each step is one idea, shown as a small story that repeats:
+  - the stack is a closed block, with quiet dots coming over its edge and settling into
+    each thing; then it opens, bottom layer first, into an exploded view, its layers and
+    tools named, a trace drawing itself from tool to records to thing, and dots that leave
+    the tool, light the records they pass and land on the thing; then it is seen from
+    above, the things joined by arcs, with dots going round the way the links read;
+  - "ask it" sends a question from the bubble into the core, which turns faster, reads
+    from the thing in view and sends the answer to the card, whose lines are then written;
+    then all four things stream into the core at once; then the card comes forward and
+    its figures rise one by one;
+  - "let it work" shows a change in a tool crossing the glass to its twin (`work.sides`
+    names the two plates); then one agent for each thing, each at its own pace; then a
+    draft that leaves the twin, waits at a gate on the glass, is approved and goes on.
   Each step has a sentence under the model (`twin.step_1` to `twin.step_3`, and the same
   for `ask.` and `work.`) and may write a few words on the model itself
   (`twin.step_2.words`, a list; the check script knows how many each step needs). On a
   phone the stack names only the tool of the thing in view. The labels on the model still
   pick an answer.
+- How it moves is in `src/twin/motion.js`: a dot is born at its source, gathers speed,
+  slows and is taken in at its target, and never jumps back; each has its own pace, size
+  and small wander; paths are curves; what sends a dot gives a little and what takes one
+  springs and ripples. A step change runs in sequence over 1.35 s: camera, shapes (a
+  little too far and back), lines drawing on, words, then dots. The pointer turns the
+  model with some weight. `leap()` on a scene reports the furthest a dot went in one
+  frame, for tests.
 - With "reduce motion" on, the model does not turn or glide: it is redrawn once per change.
 - A word between `*stars*` in a twin page's headline is set in coral.
 
@@ -170,7 +180,7 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 | `content/proof.md` | Every result a page may show, from the live site |
 | `src/App.jsx` | A version's page: the question and answer card, then the shared sections |
 | `src/TwinPage.jsx` | A digital twin page: the 3D model, the question, what a twin is made of |
-| `src/twin/` | The 3D models (`scene.js`, three.js) and the stage that shows them (`TwinStage.jsx`) |
+| `src/twin/` | The 3D models (`scene.js`, three.js), how they move (`motion.js`) and the stage that shows them (`TwinStage.jsx`) |
 | `src/Swap.jsx` | Text that changes with a pick or a step, without moving the page (see "Nothing moves" below) |
 | `src/sections.jsx` | What every page shares: the logos under the first screen, steps, proof, questions, calendar, footer, the booking button |
 | `src/Versions.jsx` | The compare page, `/versions/` |

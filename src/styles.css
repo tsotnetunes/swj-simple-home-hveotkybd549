@@ -1177,7 +1177,14 @@
   background: currentColor;
 }
 
-/* a name centred under its point (the two plates of "let it work") has no tick */
+/* a name centred under its point (the two plates of "let it work") has no tick, and a
+   ground of its own: near the edge of the model it may lie over the corner of its plate */
+.twin-note.is-under {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+}
+
 .twin-note.is-under::after {
   display: none;
 }
