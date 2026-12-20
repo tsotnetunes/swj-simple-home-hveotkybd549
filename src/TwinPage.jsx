@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { setupAnalytics, track } from './analytics.js'
-import { ANSWERS, TWIN_PARTS } from './content-keys.js'
+import { ANSWERS, TWIN_JOBS, TWIN_PARTS } from './content-keys.js'
+import { listOf } from './copy.js'
 import { Header, useTheme } from './Header.jsx'
 import { Book, BookButton, Faq, Proof, SiteFooter, Steps, useTabSize } from './sections.jsx'
-import { rich, t, version } from './site.jsx'
+import { has, rich, t, version } from './site.jsx'
 import { TwinStage } from './twin/TwinStage.jsx'
 
 /** A small isometric mark for each part of the twin: one thing, two linked, one acted on. */
@@ -41,8 +42,64 @@ function PartMark({ index }) {
   )
 }
 
+/** What the twin is made of, in three parts. */
+function Parts() {
+  return (
+    <ol className="steps">
+      {TWIN_PARTS.map((n, index) => (
+        <li className="panel step twin-part" key={n}>
+          <PartMark index={index} />
+          <h3>{t(`twin.part_${n}.heading`)}</h3>
+          <p>{t(`twin.part_${n}.body`)}</p>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** What the twin does: "ask it" and "let it work", each with its own model. Both follow the
+ *  answer picked on the page, so the same thing is in view in all three models. */
+function Jobs({ theme, answer, pick, tabSize }) {
+  const labels = ANSWERS.map((n) => t(`answer.${n}.label`))
+  return (
+    <>
+      <div className="jobs-tabs">
+        <GlassTabs
+          aria-label={t('jobs.pick')}
+          size={tabSize}
+          value={answer}
+          onValueChange={(value) => pick(value, 'jobs')}
+          options={ANSWERS.map((n) => ({ value: String(n), label: t(`answer.${n}.label`) }))}
+        />
+      </div>
+      <div className="jobs">
+        {TWIN_JOBS.map((job) => (
+          <article className="panel job" key={job}>
+            <TwinStage
+              kind={t(`${job}.scene`)}
+              name={`${version.slug}-${job}`}
+              theme={theme}
+              focus={Number(answer) - 1}
+              labels={labels}
+              onPick={(index) => pick(String(index + 1), job)}
+              description={t(`${job}.picture`)}
+            />
+            <p className="eyebrow">{t(`${job}.title`)}</p>
+            <div className="job-copy" key={answer}>
+              <h3>{t(`${job}.${answer}.heading`)}</h3>
+              <p>{t(`${job}.${answer}.body`)}</p>
+            </div>
+            <p className="job-line">{t(`${job}.line`)}</p>
+          </article>
+        ))}
+      </div>
+    </>
+  )
+}
+
 /** A digital twin page (/t/<slug>/): the model in 3D beside the one question, then what the
- *  twin is made of, then the same steps, proof, questions and calendar as every page. */
+ *  twin is made of or what it does, then the same steps, proof, questions and calendar as
+ *  every page. */
 export default function TwinPage() {
   const [theme, setTheme] = useTheme()
   const [answer, setAnswer] = useState(String(ANSWERS[0]))
@@ -50,11 +107,9 @@ export default function TwinPage() {
   const tabSize = useTabSize()
 
   useEffect(() => {
-    document.documentElement.classList.add('is-twin')
     setupAnalytics()
     const id = decodeURIComponent(window.location.hash.slice(1))
     if (id) document.getElementById(id)?.scrollIntoView()
-    return () => document.documentElement.classList.remove('is-twin')
   }, [])
 
   const pick = (value, from = 'tabs') => {
@@ -87,10 +142,11 @@ export default function TwinPage() {
 
             <TwinStage
               kind={t('twin.scene')}
-              slug={version.slug}
+              name={version.slug}
               theme={theme}
               focus={Number(answer) - 1}
               labels={ANSWERS.map((n) => t(`answer.${n}.label`))}
+              notes={has('twin.layers') ? listOf(t('twin.layers')) : []}
               onPick={(index) => pick(String(index + 1), 'model')}
               description={t('twin.picture')}
             />
@@ -132,15 +188,7 @@ export default function TwinPage() {
               {rich('twin.heading')}
             </h2>
             <p className="twin-definition">{t('twin.definition')}</p>
-            <ol className="steps">
-              {TWIN_PARTS.map((n, index) => (
-                <li className="panel step twin-part" key={n}>
-                  <PartMark index={index} />
-                  <h3>{t(`twin.part_${n}.heading`)}</h3>
-                  <p>{t(`twin.part_${n}.body`)}</p>
-                </li>
-              ))}
-            </ol>
+            {has('jobs.pick') ? <Jobs theme={theme} answer={answer} pick={pick} tabSize={tabSize} /> : <Parts />}
           </div>
         </section>
 

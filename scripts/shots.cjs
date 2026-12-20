@@ -59,22 +59,36 @@ const server = createServer((request, response) => {
   // software WebGL, so the glass and the 3D models are drawn the same on any machine
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 
-  // 1. the posters: each twin's model alone, 1040 px square, with no background
+  // every model on the page has drawn
+  const allModelsLive = () => {
+    const stages = [...document.querySelectorAll('.twin-stage')]
+    return stages.length > 0 && stages.every((stage) => window.__twins && window.__twins[stage.dataset.twin])
+  }
+
+  // 1. the posters: each twin model alone, with no background
   for (const theme of ['light', 'dark']) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: 'reduce' })
     for (const slug of wanted('t') ? twins : []) {
       const page = await context.newPage()
       await page.goto(`${origin}/t/${slug}/`, { waitUntil: 'load' })
-      await page.waitForFunction(() => window.__twin, null, { timeout: 60000 })
-      const picture = await page.evaluate(async () => {
-        const stage = document.querySelector('.twin-stage')
-        stage.style.cssText = 'width:520px;height:520px;aspect-ratio:auto;flex:none'
-        await new Promise((resolve) => setTimeout(resolve, 400)) // the scene follows its box
-        return window.__twin.snapshot('image/webp', 0.9)
+      await page.waitForFunction(allModelsLive, null, { timeout: 90000 })
+      // each model on the page, alone, in the shape it asks for, 520 px on its short side
+      const pictures = await page.evaluate(async () => {
+        const out = {}
+        for (const stage of document.querySelectorAll('.twin-stage')) {
+          const model = window.__twins[stage.dataset.twin]
+          const [w, h] = model.aspect >= 1 ? [Math.round(520 * model.aspect), 520] : [520, Math.round(520 / model.aspect)]
+          stage.style.cssText = `width:${w}px;height:${h}px;aspect-ratio:auto;flex:none;max-width:none`
+          await new Promise((resolve) => setTimeout(resolve, 400)) // the scene follows its box
+          out[stage.dataset.twin] = model.snapshot('image/webp', 0.9)
+        }
+        return out
       })
-      writeFileSync(join(posters, `${slug}-${theme}.webp`), Buffer.from(picture.split(',')[1], 'base64'))
+      for (const [name, picture] of Object.entries(pictures)) {
+        writeFileSync(join(posters, `${name}-${theme}.webp`), Buffer.from(picture.split(',')[1], 'base64'))
+        console.log(`twins/${name}-${theme}.webp`)
+      }
       await page.close()
-      console.log(`twins/${slug}-${theme}.webp`)
     }
     await context.close()
   }
@@ -85,7 +99,7 @@ const server = createServer((request, response) => {
     for (const [slug, path] of pages) {
       const page = await context.newPage()
       await page.goto(origin + path, { waitUntil: 'load' })
-      if (twins.includes(slug)) await page.waitForFunction(() => window.__twin, null, { timeout: 60000 })
+      if (twins.includes(slug)) await page.waitForFunction(allModelsLive, null, { timeout: 90000 })
       await page.waitForTimeout(1800) // the glass draws after the first paint
       await page.screenshot({ path: join(out, `${slug}-${theme}.jpg`), type: 'jpeg', quality: 78 })
       await page.close()

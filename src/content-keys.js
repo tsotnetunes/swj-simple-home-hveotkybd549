@@ -27,21 +27,28 @@ export const VERSION_MUST_SET = [
   'book.body',
 ]
 
-// A digital twin page (content/twins/, at /t/<slug>/) also says what the twin is made of, in
-// three parts, and names its 3D scene and its layout.
+// A digital twin page (content/twins/, at /t/<slug>/) names its 3D scene and its layout, and
+// has one section of its own under the first screen. That section is either what the twin
+// is made of, in three parts, or what the twin does: two more models ("ask it", "let it
+// work") that follow the answer picked above, each with a line per answer.
 export const TWIN_PARTS = [1, 2, 3]
-export const TWIN_SCENES = ['stack', 'graph', 'mirror']
+export const TWIN_JOBS = ['ask', 'work']
+export const TWIN_SCENES = ['stack', 'graph', 'mirror', 'layers', 'answers', 'handoff']
 export const TWIN_LAYOUTS = ['split', 'center', 'reverse']
-export const TWIN_KEYS = [
-  'twin.scene',
-  'twin.layout',
-  'twin.eyebrow',
-  'twin.picture',
-  'twin.label',
-  'twin.heading',
-  'twin.definition',
-  ...TWIN_PARTS.flatMap((n) => [`twin.part_${n}.heading`, `twin.part_${n}.body`]),
+export const TWIN_BASE_KEYS = ['twin.scene', 'twin.layout', 'twin.eyebrow', 'twin.picture', 'twin.label', 'twin.heading', 'twin.definition']
+export const TWIN_PART_KEYS = TWIN_PARTS.flatMap((n) => [`twin.part_${n}.heading`, `twin.part_${n}.body`])
+export const TWIN_JOB_KEYS = [
+  'twin.layers',
+  'jobs.pick',
+  ...TWIN_JOBS.flatMap((job) => [
+    `${job}.scene`,
+    `${job}.title`,
+    `${job}.line`,
+    `${job}.picture`,
+    ...ANSWERS.flatMap((n) => [`${job}.${n}.heading`, `${job}.${n}.body`]),
+  ]),
 ]
+export const TWIN_KEYS = [...TWIN_BASE_KEYS, ...TWIN_PART_KEYS, ...TWIN_JOB_KEYS]
 
 // Keys a version may add that the control does not have.
 export const VERSION_ONLY = ['proof.more', 'hero.tools']

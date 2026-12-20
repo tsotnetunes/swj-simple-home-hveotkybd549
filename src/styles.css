@@ -982,6 +982,13 @@
   }
 }
 
+@container (max-width: 330px) {
+  .twin-tag {
+    padding: 0 6px;
+    font-size: 10.5px;
+  }
+}
+
 /* centred: the model sits between the headline and the question */
 .layout-center {
   text-align: center;
@@ -1088,5 +1095,123 @@
 @media (prefers-reduced-motion: reduce) {
   .twin-poster {
     transition: none;
+  }
+}
+
+/* the names of the stack's layers, each ending at the left corner of its plate */
+.twin-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--color-label-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.twin-note::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 3px);
+  width: 5px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* on a small model a name may reach over the corner of its plate, so it gets a ground */
+@container (max-width: 480px) {
+  .twin-note {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+    font-size: 10.5px;
+  }
+
+  .twin-note::after {
+    display: none;
+  }
+}
+
+/* what the twin does: two more models, which follow the answer picked on the page */
+.jobs-tabs {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.jobs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (min-width: 860px) {
+  .jobs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+.job {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 28px 26px;
+}
+
+/* the model may use the card's side padding too: its picture has no background */
+.job .twin-stage {
+  width: auto;
+  margin-inline: -16px;
+  aspect-ratio: 16 / 10;
+}
+
+.job .eyebrow {
+  margin: 10px 0 10px;
+  color: var(--color-label-2);
+}
+
+/* room for the longest pair of lines, so the cards do not change height with the pick */
+.job-copy {
+  min-height: 7.2rem;
+  animation: answer-in 260ms ease-out both;
+}
+
+.job-copy h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.job-copy p {
+  margin: 8px 0 0;
+  font-size: 1.02rem;
+  opacity: 0.84;
+}
+
+.job-line {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-separator);
+  color: var(--color-label-2);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 480px) {
+  .job {
+    padding: 8px 20px 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .job-copy {
+    animation: none;
   }
 }

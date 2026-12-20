@@ -9,8 +9,12 @@ import {
   ANSWER_LETTERS,
   ANSWERS,
   repeatedKeys,
+  TWIN_BASE_KEYS,
+  TWIN_JOB_KEYS,
+  TWIN_JOBS,
   TWIN_KEYS,
   TWIN_LAYOUTS,
+  TWIN_PART_KEYS,
   TWIN_SCENES,
   VERSION_MUST_SET,
   VERSION_ONLY,
@@ -165,12 +169,18 @@ for (const v of versions.filter((page) => page.folder === 'i')) {
   if (!('hero.tools' in v.own)) fail(`${v.path} must set "hero.tools", the line about the tools that industry uses.`)
 }
 for (const v of versions.filter((page) => page.folder === 't')) {
-  for (const key of TWIN_KEYS) if (!(key in v.own)) fail(`${v.path} must set "${key}".`)
-  if (!TWIN_SCENES.includes(v.own['twin.scene'])) fail(`${v.path}: twin.scene is one of ${TWIN_SCENES.join(', ')}.`)
+  // its own section is either the three parts or the two jobs
+  const hasJobs = 'jobs.pick' in v.own
+  for (const key of [...TWIN_BASE_KEYS, ...(hasJobs ? TWIN_JOB_KEYS : TWIN_PART_KEYS)]) if (!(key in v.own)) fail(`${v.path} must set "${key}".`)
+  const models = [['twin.scene', v.slug], ...(hasJobs ? TWIN_JOBS.map((job) => [`${job}.scene`, `${v.slug}-${job}`]) : [])]
+  for (const [key] of models) if (!TWIN_SCENES.includes(v.own[key])) fail(`${v.path}: ${key} is one of ${TWIN_SCENES.join(', ')}.`)
+  if (hasJobs && v.own['twin.layers'].split(',').length !== 3) fail(`${v.path}: twin.layers names the three layers, top to bottom, with commas between.`)
   if (!TWIN_LAYOUTS.includes(v.own['twin.layout'])) fail(`${v.path}: twin.layout is one of ${TWIN_LAYOUTS.join(', ')}.`)
   if (!/digital twin/i.test(v.own['hero.heading'] || '')) fail(`${v.path}: a twin page's headline says "digital twin".`)
-  for (const theme of ['light', 'dark']) {
-    if (!existsSync(join(root, `public/twins/${v.slug}-${theme}.webp`))) fail(`public/twins/${v.slug}-${theme}.webp is missing: run \`npm run shots\`.`)
+  for (const [, name] of models) {
+    for (const theme of ['light', 'dark']) {
+      if (!existsSync(join(root, `public/twins/${name}-${theme}.webp`))) fail(`public/twins/${name}-${theme}.webp is missing: run \`npm run shots\`.`)
+    }
   }
 }
 if (slugs.includes('home') || slugs.includes('versions')) fail('"home" and "versions" are taken: rename that version file.')

@@ -1,4 +1,4 @@
-# One-question homepage: the control, ten product versions, ten industry pages and three digital twin pages (preview)
+# One-question homepage: the control, ten product versions, ten industry pages and four digital twin pages (preview)
 
 Test versions of the [systemswithjudgment.com](https://systemswithjudgment.com) homepage.
 Each asks visitors one question and answers it with the system we would build. The control
@@ -39,6 +39,7 @@ by [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass), light and dar
 | 1. The model: "Create a digital twin of your music business." | Three stacked plates | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-model/ |
 | 2. Ask it: "A digital twin you can ask anything." | A core and four linked groups | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-ask/ |
 | 3. It works: "A digital twin that does the busywork." | The business and its outline twin | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-works/ |
+| 4. All three: twin 1's first screen, then "ask it" and "let it work" | The stack with named layers, then two more models of the same four things | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-all/ |
 
 They are previews, not the live site: every page asks search engines not to index it
 (`noindex` in `index.html`, `Disallow: /` in `public/robots.txt`) and sends no analytics.
@@ -74,13 +75,21 @@ other, with a first screen of its own: the twin as a small white 3D model beside
 question. Picking an answer, on the tabs or on the model, turns that part of the model
 coral. Under it, a section says what a twin is and what it is made of, in three parts.
 
+- Under the first screen a twin page has one section of its own. Twins 1 to 3 say what a
+  twin is made of, in three parts (`twin.part_1` to `twin.part_3`). Twin 4 shows what the
+  twin does instead: two more models, "ask it" and "let it work" (the `ask.*` and `work.*`
+  keys, with a line for each of the four answers). All three of its models show the same
+  four things and follow one pick, from the tabs or from any model.
+- The second set of models is `layers` (the stack, with its layers named by `twin.layers`
+  and a coral trace from a tool, past its records, to the thing in view), `answers` and
+  `handoff`. Twins 1 to 3 keep the first set, unchanged.
 - `twin.scene` picks the model: `stack`, `graph` or `mirror`. `twin.layout` puts it beside
   the words (`split`), on the other side (`reverse`) or between the headline and the
   question (`center`).
 - The models are drawn by three.js in `src/twin/scene.js`. That file loads only on a twin
   page, after the page's own script, so no other page pays for it.
 - Until it has loaded, and in a browser that cannot draw 3D, the page shows a picture of
-  the model from `public/twins/`. `npm run shots` makes those pictures too, so run it after
+  each model from `public/twins/`. `npm run shots` makes those pictures too, so run it after
   a change to a scene (`npm run shots -- t` retakes the twin pages only).
 - With "reduce motion" on, the model does not turn: it is redrawn once per answer.
 - A word between `*stars*` in a twin page's headline is set in coral.

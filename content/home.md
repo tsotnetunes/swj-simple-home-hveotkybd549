@@ -200,16 +200,16 @@ Compare all pages
 ## The compare page (/versions/)
 
 <!-- copy:versions.title -->
-Twenty-three focused pages | Systems with Judgment
+Twenty-four focused pages | Systems with Judgment
 
 <!-- copy:versions.description -->
-The control, ten product versions, ten industry pages and three digital twin pages of the Systems with Judgment homepage, side by side.
+The control, ten product versions, ten industry pages and four digital twin pages of the Systems with Judgment homepage, side by side.
 
 <!-- copy:versions.heading -->
-One page, twenty-three ways to focus it.
+One page, twenty-four ways to focus it.
 
 <!-- copy:versions.sub -->
-Ten sell one product. Ten speak to one industry. Three sell a digital twin of the business. Open any of them, then score them together.
+Ten sell one product. Ten speak to one industry. Four sell a digital twin of the business. Open any of them, then score them together.
 
 <!-- copy:versions.for -->
 For

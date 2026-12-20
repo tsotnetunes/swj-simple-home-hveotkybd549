@@ -4,6 +4,11 @@
 //   stack   three plates: your tools, the records, the business in miniature
 //   graph   one core with four things you can ask it about
 //   mirror  the business and its twin, side by side through a pane of glass
+// A second set shows one twin three ways, with the same four things in every model
+// (leads, students, tickets, cash) so a pick carries from one model to the next:
+//   layers   the stack again, with its layers named and a trace from tool to record to thing
+//   answers  the top layer asked a question: the four things around the core
+//   handoff  the four things and their twins, with the work going back through the glass
 // The page loads this file only on a twin page (TwinStage.jsx imports it on demand).
 import {
   BoxGeometry,
@@ -331,7 +336,267 @@ function buildMirror(world, m, palette, p) {
   return { focus, center: new Vector3(0, 1.0, 0), radius: 5.6 }
 }
 
-const BUILDERS = { stack: buildStack, graph: buildGraph, mirror: buildMirror }
+// ---------- the second set: one twin, three views ----------
+
+const diamond = (reach) => [[reach, 0], [0, reach], [-reach, 0], [0, -reach]]
+
+/** The four things every model of the second set shows, each as [how to build it, its height]. */
+const things = (p) => [
+  // leads: people on their way in
+  [(g, mat) => [-0.42, 0, 0.42].forEach((dx, i) => g.add(p.ball(0.2, dx, 0.07, i === 1 ? -0.16 : 0.12, mat))), 0.5],
+  // students
+  [(g, mat, edge) => [[-0.3, -0.12], [0.3, -0.12], [0, 0.28]].forEach(([dx, dz]) => g.add(p.pawn(dx, 0.07, dz, mat, edge))), 0.75],
+  // tickets: a small pile of cards
+  [(g, mat, edge) => [0, 1, 2].forEach((i) => {
+    const card = p.box(0.86, 0.08, 0.58, 0, 0.07 + i * 0.13, 0, mat, edge)
+    card.rotation.y = (i - 1) * 0.32
+    g.add(card)
+  }), 0.5],
+  // cash: a stack of coins
+  [(g, mat, edge) => [0, 1, 2, 3].forEach((i) => g.add(p.drum(0.36, 0.1, i === 3 ? 0.08 : 0, 0.07 + i * 0.125, 0, mat, edge))), 0.62],
+]
+
+/** The stack, with its layers named and, for each thing, the trace it is built along: from
+ *  one of your tools, up the edge past its records, across the top plate to the thing. */
+function buildLayers(world, m, palette, p) {
+  const SIZE = 6.4
+  const THICK = 0.26
+  const GAP = 1.6
+  const half = SIZE / 2
+  const levels = [0, GAP, GAP * 2]
+  const top = levels[2] + THICK
+  levels.forEach((y, i) => {
+    const plate = p.box(SIZE, THICK, SIZE, 0, y, 0)
+    plate.castShadow = i === 0
+    plate.receiveShadow = i === 2
+    world.add(plate)
+  })
+  for (const [x, z] of [[half, half], [-half, half], [half, -half], [-half, -half]]) {
+    world.add(p.line([[x, levels[0] + THICK, z], [x, levels[2], z]], m.link))
+  }
+
+  // each thing starts at one tool block that the camera can see: [column, row] of the 5 x 5
+  const SOURCES = [[4, 2], [2, 4], [0, 4], [4, 0]]
+  const PITCH = 1.12
+  const toolAt = (i, j) => [(i - 2) * PITCH, (j - 2) * PITCH]
+  const focus = diamond(2.15).map(() => part(palette))
+  const sourceOf = (i, j) => SOURCES.findIndex(([a, b]) => a === i && b === j)
+
+  // your tools: a field of blocks, four of them the start of a trace
+  for (let i = 0; i < 5; i += 1) {
+    for (let j = 0; j < 5; j += 1) {
+      const owner = sourceOf(i, j)
+      const [x, z] = toolAt(i, j)
+      const block = p.box(0.52, 0.34 + ((i * 3 + j * 5) % 4) * 0.09, 0.52, x, levels[0] + THICK, z, owner < 0 ? m.solid : focus[owner].material)
+      block.castShadow = false
+      block.receiveShadow = false
+      world.add(block)
+    }
+  }
+
+  // the records: a field of dots, a few of them lit for the thing in view
+  const DOTS = 9
+  const SPREAD = 0.62
+  const dots = new InstancedMesh(new CylinderGeometry(0.13, 0.13, 0.05, 24), m.plain, DOTS * DOTS)
+  const at = new Matrix4()
+  const dotOwner = []
+  for (let i = 0; i < DOTS; i += 1) {
+    for (let j = 0; j < DOTS; j += 1) {
+      const x = (i - 4) * SPREAD
+      const z = (j - 4) * SPREAD
+      at.makeTranslation(x, levels[1] + THICK + 0.025, z)
+      dots.setMatrixAt(i * DOTS + j, at)
+      // a dot belongs to the trace that passes nearest, if it is on one of the two near edges
+      const owner = SOURCES.findIndex(([a, b]) => {
+        const [tx, tz] = toolAt(a, b)
+        const onEdge = a === 4 ? i >= 7 : j >= 7
+        return onEdge && Math.abs(a === 4 ? z - tz : x - tx) < SPREAD * 1.2
+      })
+      dotOwner.push(owner)
+    }
+  }
+  world.add(dots)
+
+  // the business in miniature, on the top plate: the twin's core and the four things
+  world.add(p.drum(0.62, 0.42, 0, top, 0))
+  world.add(p.solid(new IcosahedronGeometry(0.42, 0), 0, top + 0.42 + 0.44, 0, m.facet))
+  const kinds = things(p)
+  diamond(2.15).forEach(([x, z], i) => {
+    const f = focus[i]
+    f.group.position.set(x, top, z)
+    f.group.add(p.drum(0.8, 0.07, 0, 0, 0))
+    kinds[i][0](f.group, f.material, m.edge)
+    world.add(f.group)
+    world.add(p.line([[x * 0.3, top + 0.012, z * 0.3], [x * 0.63, top + 0.012, z * 0.63]], f.link))
+    labelFor(f, x, top, z, 0.8, kinds[i][1])
+
+    // the trace: tool block, out to the near edge, up past the records, in to the thing
+    const [a, b] = SOURCES[i]
+    const [tx, tz] = toolAt(a, b)
+    const alongX = a === 4 // this trace climbs the +x face; the others climb the +z face
+    const low = levels[0] + THICK + 0.012
+    const out = half + 0.012
+    const start = alongX ? [tx + 0.27, low, tz] : [tx, low, tz + 0.27]
+    const foot = alongX ? [out, low, tz] : [tx, low, out]
+    const head = alongX ? [out, top + 0.012, tz] : [tx, top + 0.012, out]
+    // it reaches the thing's stand at the point of the stand nearest to it
+    const dx = (alongX ? half : tx) - x
+    const dz = (alongX ? tz : half) - z
+    const far = Math.hypot(dx, dz)
+    const end = [x + (dx / far) * 0.8, top + 0.012, z + (dz / far) * 0.8]
+    f.path = [start, foot, head, end].map((point) => new Vector3(...point))
+    world.add(p.line([start, foot, head, end], f.link))
+  })
+
+  const dotColor = new Color()
+  return {
+    focus,
+    center: new Vector3(0, 1.95, 0),
+    half: [5.7, 4],
+    shift: [-0.9, -0.19],
+    // the three layers, named at their left corners, top to bottom
+    notes: [levels[2], levels[1], levels[0]].map((y) => new Vector3(-half, y + THICK / 2, half)),
+    paint(amount, colors, coral) {
+      for (let n = 0; n < dotOwner.length; n += 1) {
+        dotColor.set(colors.dot)
+        if (dotOwner[n] >= 0) dotColor.lerp(coral, amount[dotOwner[n]])
+        dots.setColorAt(n, dotColor)
+      }
+      dots.instanceColor.needsUpdate = true
+    },
+  }
+}
+
+/** The top layer, asked a question: the four things around the core, and the answer card. */
+function buildAnswers(world, m, palette, p) {
+  const THICK = 0.24
+  world.add(p.drum(4.1, THICK, 0, 0, 0))
+  world.add(p.ring(1.5, THICK + 0.012, m.link))
+  world.add(p.ring(3.05, THICK + 0.012, m.link))
+  const coreAt = new Vector3(0, 3.25, 0)
+  const core = p.solid(new IcosahedronGeometry(1.2, 0), coreAt.x, coreAt.y, coreAt.z, m.facet)
+  world.add(core)
+  world.add(p.drum(0.5, 0.16, 0, THICK, 0))
+  world.add(p.line([[0, THICK + 0.16, 0], [0, coreAt.y - 1.2, 0]], m.link))
+
+  const kinds = things(p)
+  const focus = diamond(3.05).map(([x, z], i) => {
+    const f = part(palette)
+    f.group.position.set(x, THICK, z)
+    f.group.add(p.drum(0.82, 0.07, 0, 0, 0))
+    kinds[i][0](f.group, f.material, m.edge)
+    world.add(f.group)
+    const from = [x, THICK + kinds[i][1] + 0.4, z]
+    const to = [x * 0.3, coreAt.y - 0.55, z * 0.3]
+    world.add(p.line([from, to], f.link))
+    f.path = [from, to].map((point) => new Vector3(...point))
+    labelFor(f, x, THICK, z, 0.82, kinds[i][1])
+    return f
+  })
+
+  // the answer: a small card beside the core
+  const card = new Group()
+  const face = p.box(1.5, 1.0, 0.05, 0, 0, 0, m.paper)
+  face.castShadow = false
+  card.add(face)
+  ;[0.72, 0.5, 0.32].forEach((y, i) => {
+    const row = new Mesh(new BoxGeometry(i === 0 ? 0.62 : 1.1, 0.06, 0.02), i === 0 ? m.accentFlat : m.ink)
+    row.position.set(i === 0 ? -0.24 : 0, y, 0.035)
+    card.add(row)
+  })
+  card.rotation.y = Math.PI / 4
+  const CARD_Y = 3.85
+  card.position.set(1.85, CARD_Y, -1.85)
+  world.add(card)
+  return {
+    focus,
+    center: new Vector3(0, 1.8, 0),
+    half: [4.55, 3.7],
+    shift: [0, -0.55],
+    update({ time, still }) {
+      const bob = still ? 0 : Math.sin(time * 0.9) * 0.07
+      core.position.y = coreAt.y + bob
+      core.rotation.y = still ? 0.4 : 0.4 + time * 0.12
+      card.position.y = CARD_Y - bob * 0.6
+    },
+  }
+}
+
+/** The four things and their twins: the twin does the job, and the result goes back
+ *  through the glass to the real thing. */
+function buildHandoff(world, m, palette, p) {
+  const SIZE = 4.6
+  const THICK = 0.26
+  const APART = 2.85
+  const SCALE = 0.74
+  const real = new Group()
+  const twin = new Group()
+  real.position.x = -APART
+  twin.position.x = APART
+  world.add(real, twin)
+  real.add(p.box(SIZE, THICK, SIZE, 0, 0, 0))
+  twin.add(p.box(SIZE, THICK, SIZE, 0, 0, 0))
+  // in the middle of the real plate, the business; in the middle of the twin, its core
+  real.add(p.box(0.95, 0.6, 0.95, 0, THICK, 0))
+  real.add(p.box(0.5, 0.32, 0.5, 0.1, THICK + 0.6, -0.1))
+  twin.add(p.drum(0.44, 0.3, 0, THICK, 0))
+  twin.add(p.solid(new IcosahedronGeometry(0.3, 0), 0, THICK + 0.3 + 0.32, 0, m.facet))
+
+  const kinds = things(p)
+  const focus = diamond(1.42).map(([x, z], i) => {
+    const f = part(palette)
+    // the twin's copy: frosted until it is the one at work
+    f.material.transparent = true
+    f.material.depthWrite = false
+    f.ghost = true
+    f.rest = 0xb4b7c4
+    f.restOpacity = 0.3
+    f.rise = 0.14
+    const solid = new Group()
+    solid.position.set(x, THICK, z)
+    solid.scale.setScalar(SCALE)
+    solid.add(p.drum(0.8, 0.07, 0, 0, 0))
+    kinds[i][0](solid, m.solid, m.edge)
+    real.add(solid)
+
+    f.group.position.set(x, THICK, z)
+    f.group.scale.setScalar(SCALE)
+    f.group.add(p.drum(0.8, 0.07, 0, 0, 0))
+    const copy = new Group()
+    kinds[i][0](copy, f.material, m.edge)
+    copy.traverse((object) => {
+      object.castShadow = false
+    })
+    f.group.add(copy)
+    twin.add(f.group)
+
+    // the work goes from the twin, through the glass, back to the real thing
+    const height = THICK + kinds[i][1] * SCALE + 0.12
+    const points = [[APART + x, height, z], [0, 1.55, z], [-APART + x, height, z]]
+    world.add(p.line(points, f.link))
+    f.path = points.map((point) => new Vector3(...point))
+    // its label: under the stand for the two in front, over the thing for the two behind,
+    // and a little to the outside, since the four stand close together on this plate
+    const out = Math.sign(x - z) * 0.38
+    if (x + z > 0) {
+      f.side = 1
+      f.anchor.set(APART + x + 0.8 * SCALE * 0.7 + out, THICK, z + 0.8 * SCALE * 0.7 - out)
+    } else {
+      f.side = -1
+      f.anchor.set(APART + x - 0.15 + out, THICK + kinds[i][1] * SCALE, z - 0.15 - out)
+    }
+    return f
+  })
+
+  const pane = new Mesh(new PlaneGeometry(SIZE, 2.3), m.pane)
+  pane.rotation.y = Math.PI / 2
+  pane.position.set(0, 1.15, 0)
+  pane.add(new LineSegments(new EdgesGeometry(pane.geometry), m.link))
+  world.add(pane)
+  return { focus, center: new Vector3(0, 0.95, 0), half: [5.75, 3.2], shift: [0, -0.9] }
+}
+
+const BUILDERS = { stack: buildStack, graph: buildGraph, mirror: buildMirror, layers: buildLayers, answers: buildAnswers, handoff: buildHandoff }
 
 /** A faint floor grid that fades out with distance, so the model stands in open space. */
 function floorGrid(palette) {
@@ -359,11 +624,12 @@ function floorGrid(palette) {
 /**
  * Draws one scene into a canvas.
  * @param {HTMLCanvasElement} canvas
- * @param {{ kind: 'stack'|'graph'|'mirror', theme: 'light'|'dark', focus: number, still?: boolean,
- *           onLayout?: (points: {x: number, y: number, side: number}[]) => void }} options
+ * @param {{ kind: 'stack'|'graph'|'mirror'|'layers'|'answers'|'handoff', theme: 'light'|'dark', focus: number, still?: boolean,
+ *           onLayout?: (points: {x: number, y: number, side: number}[], notes: {x: number, y: number}[]) => void }} options
  *   `still` draws single frames with no motion (reduced motion, screenshots);
  *   `onLayout` gets, in CSS pixels, where each answer's label belongs: `side` 1 hangs it
- *   under that point, -1 stands it over the point, 0 centres it on the point.
+ *   under that point, -1 stands it over the point, 0 centres it on the point. `notes` are
+ *   the points where a model's captions end (the names of the stack's layers).
  */
 export function createTwinScene(canvas, { kind, theme, focus = 0, still = false, onLayout }) {
   let palette = PALETTES[theme] || PALETTES.light
@@ -380,6 +646,7 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     solid: new MeshLambertMaterial({ color: palette.solid }),
     facet: new MeshLambertMaterial({ color: palette.solid, flatShading: true }),
     dot: new MeshLambertMaterial({ color: palette.dot }),
+    plain: new MeshLambertMaterial({ color: 0xffffff }), // takes its colour per piece
     paper: new MeshBasicMaterial({ color: 0xffffff }),
     ink: new MeshBasicMaterial({ color: 0x2a2b31 }),
     accentFlat: new MeshBasicMaterial({ color: palette.accent }),
@@ -410,6 +677,20 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   grid.position.y = -0.001
   world.add(floor, grid)
 
+  // a small coral bead that runs along the trace of the thing in view
+  const bead = new Mesh(new SphereGeometry(0.085, 20, 14), m.accentFlat)
+  bead.visible = false
+  world.add(bead)
+  const along = (path, t) => {
+    const lengths = path.slice(1).map((point, i) => point.distanceTo(path[i]))
+    let left = t * lengths.reduce((sum, length) => sum + length, 0)
+    for (let i = 0; i < lengths.length; i += 1) {
+      if (left <= lengths[i] || i === lengths.length - 1) return bead.position.copy(path[i]).lerp(path[i + 1], Math.min(1, left / lengths[i]))
+      left -= lengths[i]
+    }
+    return bead.position
+  }
+
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
   camera.position.copy(built.center).addScaledVector(VIEW, 40)
   camera.lookAt(built.center)
@@ -419,6 +700,7 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   const amount = built.focus.map((_, i) => (i === index ? 1 : 0))
   const white = new Color()
   const coral = new Color()
+  const rest = new Color()
   const baseY = built.focus.map((f) => f.group.position.y)
 
   const paint = () => {
@@ -426,27 +708,30 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     coral.set(palette.accent)
     built.focus.forEach((f, i) => {
       const a = amount[i]
-      f.material.color.copy(white).lerp(coral, a)
-      if (f.ghost) f.material.opacity = lerp(palette.ghost, 0.92, a)
+      f.material.color.copy(f.rest ? rest.set(f.rest) : white).lerp(coral, a)
+      if (f.ghost) f.material.opacity = lerp(f.restOpacity ?? palette.ghost, 0.92, a)
       f.link.color.set(palette.link).lerp(coral, a)
       f.link.opacity = lerp(palette.linkOpacity, 1, a)
       f.group.position.y = baseY[i] + f.rise * a
     })
+    built.paint?.(amount, palette, coral)
   }
 
   let width = 0
   let height = 0
   const anchor = new Vector3()
+  const onScreenAt = (point, lift = 0) => {
+    anchor.copy(point)
+    anchor.y += lift
+    anchor.applyMatrix4(world.matrixWorld).project(camera)
+    return { x: ((anchor.x + 1) / 2) * width, y: ((1 - anchor.y) / 2) * height }
+  }
   const layout = () => {
     if (!onLayout || !width) return
     world.updateMatrixWorld()
     onLayout(
-      built.focus.map((f, i) => {
-        anchor.copy(f.anchor)
-        anchor.y += f.rise * amount[i]
-        anchor.applyMatrix4(world.matrixWorld).project(camera)
-        return { x: ((anchor.x + 1) / 2) * width, y: ((1 - anchor.y) / 2) * height, side: f.side }
-      }),
+      built.focus.map((f, i) => ({ ...onScreenAt(f.anchor, f.rise * amount[i]), side: f.side })),
+      (built.notes || []).map((point) => onScreenAt(point)),
     )
   }
 
@@ -457,9 +742,12 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(width, height, false)
     const aspect = width / height
-    const r = built.radius
-    const halfH = aspect >= 1 ? r : r / aspect
-    Object.assign(camera, { left: -halfH * aspect, right: halfH * aspect, top: halfH, bottom: -halfH })
+    // a model says how much room it needs either as a radius, or as half a width and half a
+    // height with the point to centre on, when it is wider than tall or sits off centre
+    const [w, h] = built.half || [built.radius, built.radius]
+    const [sx, sy] = built.shift || [0, 0]
+    const halfH = Math.max(h, w / aspect)
+    Object.assign(camera, { left: -halfH * aspect + sx, right: halfH * aspect + sx, top: halfH + sy, bottom: -halfH + sy })
     camera.updateProjectionMatrix()
   }
 
@@ -476,6 +764,9 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     paint()
     world.rotation.y = still ? 0 : Math.sin(time * 0.32) * SWAY + turn
     built.update?.({ index, time, still, ease })
+    const path = built.focus[index].path
+    bead.visible = !!path && amount[index] > 0.6
+    if (bead.visible) along(path, still ? 0.5 : (time * 0.4) % 1)
     renderer.render(scene, camera)
     layout()
     return moving
@@ -535,6 +826,8 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   wake()
 
   return {
+    /** Width over height of the room the model needs: a poster is taken at this shape. */
+    aspect: built.half ? built.half[0] / built.half[1] : 1,
     /** Show the part for answer `i` (0 to 3). */
     setFocus(i) {
       index = Math.max(0, Math.min(built.focus.length - 1, i))
@@ -545,6 +838,7 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
       m.solid.color.set(palette.solid)
       m.facet.color.set(palette.solid)
       m.dot.color.set(palette.dot)
+      m.accentFlat.color.set(palette.accent)
       m.edge.color.set(palette.edge)
       m.edge.opacity = palette.edgeOpacity
       m.ghostEdge.color.set(palette.link)
