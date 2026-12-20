@@ -636,7 +636,7 @@ function buildAnswers(world, m, palette, p) {
     views: [
       { az: 45, el: ISO, half: [4.55, 3.7], shift: [0, -0.55] },
       { az: 45, el: ISO, half: [4.55, 3.7], shift: [0, -0.55] },
-      { az: 45, el: 11, half: [4.9, 3.25], shift: [0.25, -0.2] },
+      { az: 45, el: 11, half: [5.05, 3.35], shift: [0.25, 0.12] },
     ],
     lift: 0,
     tint: 0, // how far every line goes toward coral (view 1: all of them are being read)
@@ -653,7 +653,8 @@ function buildAnswers(world, m, palette, p) {
         row.position.y = lerp(ROWS[i][0], ROWS[i][1], near)
       })
       figures.scale.setScalar(Math.max(0.001, near))
-      note.copy(cardAt).y -= 0.32
+      // over the card, clear of the labels below it (a label rises when its thing is picked)
+      note.copy(cardAt).y += card.scale.x + 0.34
       // the card's near edge, half way up: where the line from the core arrives
       const reachOfCard = 0.53 * card.scale.x
       edgeOfCard.set(cardAt.x - reachOfCard, cardAt.y + 0.5 * card.scale.x, cardAt.z + reachOfCard)
