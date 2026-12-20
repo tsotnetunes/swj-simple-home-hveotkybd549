@@ -8,7 +8,8 @@ what the twin does with the thing you picked, in two more models: "ask it" (twin
 It repeats only the keys it changes; every other word comes from content/home.md. Proof
 lines are named by their id in content/proof.md. The four answer labels share one row on a
 phone and sit on the 3D models: 24 letters in total, at most. A word between *stars* in a
-heading is set in coral. No em dashes.
+heading is set in coral. The section heading holds non-breaking spaces, so "Ask it." and
+"Let it work." never split across lines. No em dashes.
 -->
 
 ## About this page (shown on the compare page only)
@@ -100,7 +101,7 @@ Sales, refunds and ad spend from every tool, reconciled into one figure. Nobody 
 What a twin does
 
 <!-- copy:twin.heading -->
-Build it once. *Ask it. Let it work.*
+Build it once. *Ask it. Let it work.*
 
 <!-- copy:twin.definition -->
 A digital twin is a living model of your business, kept in step with the tools you already use. Pick a part of it and see what the twin does with it.
