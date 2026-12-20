@@ -1222,9 +1222,27 @@
   color: #16171b;
 }
 
-/* in a narrow place the words alone must fit: the small pictures go */
+/* On a phone the choices sit closer so the small pictures still fit beside the words;
+   where even that is too wide (a small phone) the words stand alone. */
 @container (max-width: 430px) {
-  .thing-switch .thing-mark {
+  .thing-switch [role='radio'] {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+
+  .job .thing-switch [role='radio'] {
+    padding-inline: 6px;
+  }
+}
+
+@container (max-width: 342px) {
+  .hero-tabs .thing-mark {
+    display: none;
+  }
+}
+
+@container (max-width: 308px) {
+  .job .thing-mark {
     display: none;
   }
 }
@@ -1342,12 +1360,13 @@
   outline-offset: -4px;
 }
 
-/* The tap mark: a small dot in a ring, in the corner of every model that can be tapped.
+/* The tap mark: a small dot in a ring, in the top corner of every model that can be tapped
+   (the one corner no label, word or caption comes near, at any step or size).
    Until a model has been tapped once a second ring spreads from it, like a touch; after
    that the mark stays, quietly. No words. */
 .twin-tap {
   position: absolute;
-  bottom: 12px;
+  top: 12px;
   left: 12px;
   width: 20px;
   height: 20px;

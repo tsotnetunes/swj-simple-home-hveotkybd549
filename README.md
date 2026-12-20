@@ -82,7 +82,11 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
   four things, and each has its own switch right under it (`ThingSwitch` in
   `src/TwinPage.jsx`): the four things in miniature, the one picked in the coral it has on
   the model. A switch, or a label on a model, moves that model and its card only; the
-  answer card on the first screen follows the first model's switch.
+  answer card on the first screen follows the first model's switch. On a phone the choices
+  sit closer so the miniatures still fit; on a small phone the words stand alone.
+- Every model has a tap mark in its top corner (`.twin-tap`): a dot in a ring, with a
+  second ring that spreads from it until that model has been tapped once. It is the one
+  corner no label comes near; the page test checks that at every step, pick and width.
 - The second set of models is `layers` (the stack, with its layers named by `twin.layers`
   and a coral trace from a tool, past its records, to the thing in view), `answers` and
   `handoff`. Twins 1 to 3 keep the first set, unchanged.
