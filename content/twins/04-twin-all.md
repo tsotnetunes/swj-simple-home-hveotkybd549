@@ -4,7 +4,8 @@
 One digital twin page, at /t/twin-all/. It is twin 1 with the other two folded in: the
 first screen is twin 1's (the stack, the same question), and the section under it shows
 what the twin does with the thing you picked, in two more models: "ask it" (twin 2) and
-"let it work" (twin 3). The same four things are in all three models.
+"let it work" (twin 3). The same four things are in all three models, and each
+model has its own switch under it (jobs.pick is what a screen reader calls it).
 It repeats only the keys it changes; every other word comes from content/home.md. Proof
 lines are named by their id in content/proof.md. The four answer labels share one row on a
 phone and sit on the 3D models: 24 letters in total, at most. A word between *stars* in a

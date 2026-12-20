@@ -1031,7 +1031,7 @@ function buildHandoff(world, m, palette, p, kit) {
     f.material.depthWrite = false
     f.ghost = true
     f.rest = 0xb4b7c4
-    f.restOpacity = 0.3
+    f.restOpacity = 0.46
     f.rise = 0.14
     f.solid = new Group()
     f.solid.position.set(x, THICK, z)
@@ -1067,22 +1067,28 @@ function buildHandoff(world, m, palette, p, kit) {
     // view 1 names the job in hand, under the label of the thing in view
     callouts.push({ view: 1, only: i, under: i, at: f.spot })
     // view 2 says what the gate is, over the point where this thing's line meets the glass
-    callouts.push({ view: 2, only: i, at: new Vector3(0, GATE_Y + 0.74, z) })
-    // it mirrors: a change in the real thing, then the same in its twin
+    callouts.push({ view: 2, only: i, at: new Vector3(0, GATE_Y + 0.98, z) })
+    // it mirrors: a change in the real thing (it gives, and a ring spreads), a dot through
+    // the glass, then the same in its twin. All four do it, each at its own pace
+    const ring = (px, strength) => kit.ripples.ring(at.set(px, THICK + 0.08, z), { size: 0.6, strength: 0.4 + amounts[i] * 0.4 + strength })
     kit.flow.stream(f.route, {
       count: 1,
-      period: 3.4 + ((i * 5) % 4) * 0.55,
-      travel: 0.5,
+      period: 2.3 + ((i * 5) % 4) * 0.33,
+      travel: 0.56,
+      size: 0.11,
       seed: 91 + i,
       wander: 0.05,
-      loud: () => amounts[i],
+      loud: () => Math.max(amounts[i], 0.62),
       on: () => mirroring > 0.98,
-      show: () => (deciding > 0.5 ? 0 : 1),
-      onLeave: (k, l) => changed[i].kick(1.3 + l * 1.5),
-      onPass: (k, l) => l > 0.5 && kit.ripples.ring(at.set(0.02, GATE_Y, z), { size: 0.3, upright: true, strength: 0.7 }),
-      onArrive: (k, l) => {
-        copied[i].kick(1.3 + l * 1.5)
-        if (l > 0.5) kit.ripples.ring(at.set(APART + x, THICK + 0.08, z), { size: 0.62 })
+      show: () => (mirroring > 0.9 ? 1 : 0),
+      onLeave: () => {
+        changed[i].kick(2 + amounts[i] * 1.4)
+        ring(-APART + x, 0)
+      },
+      onPass: () => kit.ripples.ring(at.set(0.02, GATE_Y, z), { size: 0.3, upright: true, strength: 0.4 + amounts[i] * 0.4 }),
+      onArrive: () => {
+        copied[i].kick(2 + amounts[i] * 1.4)
+        ring(APART + x, 0.05)
       },
     })
     return f
@@ -1094,78 +1100,120 @@ function buildHandoff(world, m, palette, p, kit) {
   pane.add(new LineSegments(new EdgesGeometry(pane.geometry), m.link))
   world.add(pane)
 
-  // view 1: the agents, one for each thing, each with a pace of its own
+  // a small sheet of paper, standing up to face the camera: a headline and two lines
+  const paperOf = (wide, tall) => {
+    const group = new Group()
+    const sheet = p.box(wide, tall, 0.03, 0, 0, 0, m.paper)
+    sheet.castShadow = false
+    const headline = new Mesh(new BoxGeometry(wide * 0.5, tall * 0.13, 0.012), m.accentFlat)
+    headline.position.set(-wide * 0.17, tall * 0.72, 0.022)
+    const body = new Mesh(new BoxGeometry(wide * 0.72, tall * 0.1, 0.012), m.ink)
+    body.position.set(0, tall * 0.45, 0.022)
+    const more = new Mesh(body.geometry, m.ink)
+    more.position.set(0, tall * 0.24, 0.022)
+    group.add(sheet, headline, body, more)
+    world.add(group)
+    return group
+  }
+
+  // view 1: the agents, one for each thing, each with a pace of its own; and the piece of
+  // work each one leaves at its thing, a sheet that rises from it
   const pace = kit.rng(407)
   const agents = focus.map((f, i) => {
-    const mesh = new Mesh(new OctahedronGeometry(0.2, 0), m.accentLit)
+    const mesh = new Mesh(new OctahedronGeometry(0.26, 0), m.accentLit)
     mesh.castShadow = true
     world.add(mesh)
-    return { mesh, round: 3.5 + pace() * 1.5, phase: (i + pace() * 0.6) / 4, was: 0, done: new kit.Spring(160, 10), turn: pace() * 6 }
+    const made = paperOf(0.5, 0.36)
+    made.rotation.y = radians(34)
+    return { mesh, made, life: 9, round: 2.9 + pace() * 1.1, phase: (i + pace() * 0.6) / 4, was: 0, done: new kit.Spring(160, 10), turn: pace() * 6 }
   })
   // view 2: the gate, a ring on the glass where the line in view crosses, with a tick in
-  // it once the work is approved; and the draft that waits there, a small sheet
+  // it once the work is approved; and the draft that waits there
   const gate = new Group()
-  const hoop = p.ring(0.34, 0, m.mark, 48)
-  const tick = p.line([[0, 0, 0.16], [-0.13, 0, 0.04], [0.16, 0, -0.18]], m.mark)
-  gate.add(hoop, tick)
+  const hoop = p.ring(0.5, 0, m.mark, 56)
+  const tick = p.line([[0, 0, 0.24], [-0.19, 0, 0.06], [0.24, 0, -0.27]], m.mark)
+  gate.add(hoop, p.ring(0.43, 0, m.mark, 56), tick)
   gate.rotation.z = Math.PI / 2 // the ring was drawn flat: stand it up in the plane of the glass
   world.add(gate)
-  const draft = new Group()
-  const sheet = p.box(0.64, 0.03, 0.44, 0, 0, 0, m.paper)
-  sheet.castShadow = false
-  const headline = new Mesh(new BoxGeometry(0.32, 0.012, 0.06), m.accentFlat)
-  headline.position.set(-0.1, 0.037, -0.1)
-  const body = new Mesh(new BoxGeometry(0.46, 0.012, 0.045), m.ink)
-  body.position.set(-0.03, 0.037, 0.07)
-  draft.add(sheet, headline, body)
-  world.add(draft)
+  const draft = paperOf(0.72, 0.52)
   const approved = new kit.Spring(190, 9)
 
   // one round of a draft, in parts of the whole
-  const ROUND = 6.2
+  const ROUND = 5.4
   const OUT = [0.03, 0.34] // from the twin to the gate
   const OK = 0.58 // it is approved
   const ON = [0.62, 0.9] // from the gate to the real thing
+  const TURN = 84 // the camera's turn in view 2, in degrees: it faces the glass
   let was = 0
+  let inside = 0
+  let lines = 1
+  // what must stay in the frame: the twin's corners always; the real plate, the glass and
+  // the two middles until the tools slide away
+  const corners = [[half, half], [-half, half], [half, -half], [-half, -half]]
+  const hold = [
+    ...corners.map(([dx, dz]) => new Vector3(APART + dx, 0, dz)),
+    ...corners.map(([dx, dz]) => new Vector3(-APART + dx, 0, dz)),
+    new Vector3(0, 2.3, half),
+    new Vector3(0, 2.3, -half),
+    new Vector3(-APART, 1.5, 0),
+    new Vector3(APART, 1.4, 0),
+  ]
+  const reach = hold.map((point) => point.clone())
+  const safe = new Vector3()
   const built = {
     focus,
     callouts,
+    reach,
     center: new Vector3(0, 0.95, 0),
     views: [
-      { az: 45, el: ISO, half: [5.75, 3.3], shift: [0, -1.05] },
-      { az: 39, el: ISO, half: [5.95, 3.4], shift: [0.1, -1.05] },
-      { az: 60, el: 27, half: [5.3, 3.0], shift: [0, -0.85] },
+      { az: 45, el: ISO, half: [5.75, 3.3], shift: [0, -1.05], room: 3 }, // both plates, side by side
+      { az: 34, el: ISO, half: [3.9, 2.6], shift: [2.36, -1.25], room: 1 }, // inside the twin: the twin alone
+      { az: TURN, el: 20, half: [3.9, 2.5], shift: [0, -0.55], room: 2 }, // facing the glass: the twin in front, the tools behind it
     ],
     // the two plates, named under them: the real one under its left corner, the twin under
     // its near corner (the two corners that stay clear of the other plate in every view)
     notes: [new Vector3(-APART - half, 0, half), new Vector3(APART + half, 0, half)],
-    // what must stay in the frame: the corners of both plates, and the top of the glass
-    reach: [
-      ...[-APART, APART].flatMap((x) => [[half, half], [-half, half], [half, -half], [-half, -half]].map(([dx, dz]) => new Vector3(x + dx, 0, dz))),
-      new Vector3(0, 2.3, half),
-      new Vector3(0, 2.3, -half),
-      new Vector3(-APART, 1.5, 0),
-      new Vector3(APART, 1.4, 0),
-    ],
-    notesShown: 1,
+    notesShown: [1, 1],
     lift: 0,
     tint: 0,
     pose(w) {
       mirroring = w[0]
+      // step two happens inside the twin: the tools and the glass draw back to nothing, and
+      // the copies firm up
+      inside = kit.inOut(kit.stage(w[1], 0, 0.72))
       working = kit.settle(kit.stage(w[1], 0.4, 1), 1.6)
       deciding = w[2]
       m.mark.opacity = kit.stage(deciding, 0.5, 0.9)
+      built.hush = kit.stage(deciding, 0.3, 0.8) // at the gate, only the thing in view is named
+      const there = Math.max(0.001, 1 - inside)
+      real.scale.setScalar(there)
+      pane.scale.setScalar(there)
+      real.visible = pane.visible = there > 0.01
+      built.notesShown[0] = 1 - kit.stage(w[1], 0, 0.3)
+      for (const f of focus) f.restOpacity = lerp(0.46, 0.85, kit.stage(w[1], 0.3, 0.9))
+      lines = 1 - kit.stage(w[1], 0, 0.3)
+      // the frame holds what is there: the real plate about its middle, the glass about its own
+      for (let n = 4; n < 8; n += 1) reach[n].copy(hold[n]).sub(safe.set(-APART, 0, 0)).multiplyScalar(there).add(safe)
+      for (let n = 8; n < 10; n += 1) reach[n].set(0, 1.15 + 1.15 * there, hold[n].z * there)
+      reach[10].set(-APART, 1.5 * there, 0)
+      // (once they are almost nothing they hold the frame no longer)
+      const held = kit.stage(there, 0, 0.15)
+      for (let n = 4; n < 11; n += 1) reach[n].lerp(safe.set(APART, 0.4, 0), 1 - held)
     },
     update({ index, time, still, dt, amount }) {
       amounts = amount
-      const [, z] = focus[index].at
+      const [fx, z] = focus[index].at
       focus.forEach((f, i) => {
-        bump(f.thing, still ? 0 : changed[i].step(dt) * 0.12)
-        bump(f.copy, still ? 0 : copied[i].step(dt) * 0.12)
+        bump(f.thing, still ? 0 : changed[i].step(dt) * 0.15)
+        bump(f.copy, still ? 0 : copied[i].step(dt) * 0.15)
+        // every line while the two sides mirror; none inside the twin; only the line of
+        // the thing in view at the gate
+        f.route.draw(lines * (1 - kit.stage(deciding, 0.15, 0.7) * (1 - amount[i])))
       })
       gem.rotation.y = still ? 0.4 : 0.4 + time * 0.25
+      const turnBy = radians(TURN)
 
-      // the agents: wait by the core, glide out, work, glide back
+      // the agents: wait by the core, glide out, work, leave a piece of work, glide back
       agents.forEach((agent, i) => {
         const [x, az] = focus[i].at
         const round = still ? [0.58, 0.3, 0.9, 0.12][i] : (time / agent.round + agent.phase) % 1
@@ -1175,24 +1223,32 @@ function buildHandoff(world, m, palette, p, kit) {
         if (!still && working > 0.9 && agent.was < 0.72 && round >= 0.72) {
           // its job at the thing is done
           agent.done.kick(2.2)
-          copied[i].kick(0.9 + amount[i] * 1.2)
-          if (amount[i] > 0.5) kit.ripples.ring(at.set(APART + x, THICK + 0.08, az), { size: 0.6 })
+          agent.life = 0
+          copied[i].kick(1.2 + amount[i] * 1.2)
+          kit.ripples.ring(at.set(APART + x, THICK + 0.08, az), { size: 0.6, strength: 0.4 + amount[i] * 0.4 })
         }
         agent.was = round
-        const reach = lerp(0.34, 0.8, out)
+        const far = lerp(0.34, 0.8, out)
         const circle = atWork && !still ? (round - 0.44) * 22 : 0 // a small turn about its place while it works
         const hover = still ? 0 : kit.drift(time * 1.3, i * 3 + 1) * 0.045
         agent.mesh.position.set(
-          APART + x * reach + (atWork ? Math.cos(circle) * 0.09 : 0),
-          THICK + 0.66 + Math.sin(Math.PI * out) * 0.26 + hover,
-          az * reach + (atWork ? Math.sin(circle) * 0.09 : 0),
+          APART + x * far + (atWork ? Math.cos(circle) * 0.1 : 0),
+          THICK + 0.7 + Math.sin(Math.PI * out) * 0.3 + hover,
+          az * far + (atWork ? Math.sin(circle) * 0.1 : 0),
         )
         agent.turn += still ? 0 : dt * (moving ? 5.5 : 1.4)
         agent.mesh.rotation.y = agent.turn
         agent.mesh.rotation.z = moving && !still ? 0.32 : 0
-        const size = working * lerp(0.9, 1.35, amount[i]) * (1 + (still ? 0 : agent.done.step(dt) * 0.12))
+        const size = working * lerp(0.85, 1.3, amount[i]) * (1 + (still ? 0 : agent.done.step(dt) * 0.12))
         agent.mesh.scale.setScalar(Math.max(0.001, size))
         agent.mesh.visible = working > 0.01
+        // what it made: a sheet that rises from the thing and is gone
+        agent.life += dt
+        const age = still ? (i === index ? 0.32 : 2) : agent.life / 1.8
+        const there = age < 1 ? kit.settle(kit.stage(age, 0, 0.2), 1.6) * (1 - Math.pow(kit.stage(age, 0.7, 1), 2)) : 0
+        agent.made.visible = there > 0.01 && working > 0.5
+        agent.made.position.set(APART + x, THICK + 0.85 + kit.easeOut(Math.min(1, age)) * 0.7, az)
+        agent.made.scale.setScalar(Math.max(0.001, there * lerp(0.8, 1.15, amount[i])))
       })
 
       // the draft of the thing in view: made at the twin, out to the glass, held there,
@@ -1203,11 +1259,12 @@ function buildHandoff(world, m, palette, p, kit) {
       if (!still && deciding > 0.98) {
         if (was < OK && round >= OK) {
           approved.kick(3)
-          kit.ripples.ring(at.set(0.02, GATE_Y, z), { size: 0.5, upright: true })
+          kit.ripples.ring(at.set(0.02, GATE_Y, z), { size: 0.75, upright: true })
         }
         if (was < ON[1] && round >= ON[1]) {
-          changed[index].kick(2.6)
-          kit.ripples.ring(at.set(-APART + focus[index].at[0], THICK + 0.08, z), { size: 0.62 })
+          changed[index].kick(3)
+          kit.ripples.ring(at.set(-APART + fx, THICK + 0.08, z), { size: 0.62 })
+          kit.ripples.ring(at.set(-APART + fx, THICK + 0.08, z), { size: 0.95, life: 1.3, strength: 0.5 })
         }
       }
       was = round
@@ -1216,14 +1273,14 @@ function buildHandoff(world, m, palette, p, kit) {
       const along = round < OUT[1] ? 1 - 0.5 * kit.inOut(kit.stage(round, OUT[0], OUT[1])) : round < ON[0] ? 0.5 : 0.5 - 0.5 * Math.pow(kit.stage(round, ON[0], ON[1]), 1.7)
       route.at(along, draft.position)
       const waiting = round >= OUT[1] && round < ON[0]
-      draft.position.y += 0.08 + (waiting && !still ? kit.drift(time * 1.6, 4) * 0.035 : 0)
-      draft.rotation.z = waiting && !still ? kit.drift(time * 1.1, 8) * 0.12 : 0
+      draft.position.y += -0.1 + (waiting && !still ? kit.drift(time * 1.6, 4) * 0.04 : 0)
+      draft.rotation.y = turnBy + (waiting && !still ? kit.drift(time * 1.1, 8) * 0.14 : 0)
       // it grows out of the twin and sinks into the real thing: it never jumps back
       const made = kit.outBack(kit.stage(round, 0, 0.1), 1.6) * (1 - Math.pow(kit.stage(round, ON[1] - 0.06, ON[1] + 0.02), 2))
       draft.scale.setScalar(Math.max(0.001, shown * made))
       draft.visible = deciding > 0.3
       // the gate breathes while the draft waits; the tick is drawn when it is approved
-      const breath = waiting && round < OK && !still ? 1 + 0.07 * Math.sin((round - OUT[1]) * ROUND * 5.2) : 1
+      const breath = waiting && round < OK && !still ? 1 + 0.08 * Math.sin((round - OUT[1]) * ROUND * 5.2) : 1
       hoop.scale.setScalar(breath)
       gate.scale.setScalar(Math.max(0.001, shown * (1 + (still ? 0 : approved.step(dt) * 0.1))))
       const ticked = still ? 1 : kit.outBack(kit.stage(round, OK, OK + 0.05), 2) * (1 - kit.stage(round, 0.95, 1))
@@ -1342,7 +1399,7 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   // The camera goes first into a view that needs more room, and last into one that needs
   // less: the model is never larger than its frame on the way.
   let roomier = true
-  const roomOf = (v) => v.half[0] * v.half[1]
+  const roomOf = (v) => v.room ?? v.half[0] * v.half[1] // (a view may say itself how much room what it shows needs)
   const blend = (pick) => {
     let sum = 0
     let all = 0
@@ -1460,9 +1517,12 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     built.focus.forEach((f, i) => {
       if (f.spot) outside(f, f.rise * risen[i].x, labelAt[i])
       else onScreenAt(f.anchor, f.rise * risen[i].x, labelAt[i]).side = f.side
+      // a view about one thing alone (`hush`) keeps the label of that thing only
+      labelAt[i].shown = 1 - (built.hush || 0) * (1 - amount[i])
     })
     ;(built.notes || []).forEach((point, i) => {
-      onScreenAt(point, 0, noteAt[i]).shown = built.notesShown ?? 1
+      const shown = built.notesShown ?? 1
+      onScreenAt(point, 0, noteAt[i]).shown = Array.isArray(shown) ? shown[i] : shown
     })
     // the words a view adds to the model: shown as far as the model is in that view, and,
     // where a word belongs to one thing, as far as that thing is the one in view

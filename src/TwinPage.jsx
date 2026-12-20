@@ -58,6 +58,63 @@ function Parts() {
   )
 }
 
+/** Each thing as it stands on the models, in miniature: three balls, two pawns, a pile of
+ *  cards, a pile of coins. */
+function ThingMark({ index }) {
+  return (
+    <svg className="thing-mark" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+      {index === 0 && (
+        <>
+          <circle cx="4.6" cy="10.6" r="2.7" />
+          <circle cx="11.4" cy="10.6" r="2.7" />
+          <circle cx="8" cy="4.9" r="2.7" />
+        </>
+      )}
+      {index === 1 && (
+        <>
+          <circle cx="4.7" cy="4.4" r="2.1" />
+          <path d="M1.9 14 3.6 7.2h2.2L7.5 14Z" />
+          <circle cx="11.3" cy="4.4" r="2.1" />
+          <path d="M8.5 14l1.7-6.8h2.2L14.1 14Z" />
+        </>
+      )}
+      {index === 2 && (
+        <>
+          <path d="M1.5 4.6 9.3 2.2l5.2 2.6-7.8 2.4Z" />
+          <path d="M1.5 7.6l5.2 2.6 7.8-2.4v1.5l-7.8 2.4-5.2-2.6Z" />
+          <path d="M1.5 10.9l5.2 2.6 7.8-2.4v1.5l-7.8 2.4-5.2-2.6Z" opacity="0.75" />
+        </>
+      )}
+      {index === 3 && (
+        <>
+          <ellipse cx="8" cy="4.3" rx="5.6" ry="2.3" />
+          <path d="M2.4 6.9c1 1.1 3.1 1.8 5.6 1.8s4.6-.7 5.6-1.8v1.6c0 1.3-2.5 2.3-5.6 2.3S2.4 9.8 2.4 8.5Z" />
+          <path d="M2.4 10.4c1 1.1 3.1 1.8 5.6 1.8s4.6-.7 5.6-1.8V12c0 1.3-2.5 2.3-5.6 2.3S2.4 13.3 2.4 12Z" opacity="0.75" />
+        </>
+      )}
+    </svg>
+  )
+}
+
+/** The switch of one model: which of the four things it shows. It sits right under its
+ *  model, and the choice made is in the coral the thing has on the model. Every model has
+ *  its own. With `marks`, each choice carries its thing in miniature: only for a page whose
+ *  four things are the ones the marks draw (leads, students, tickets, cash). */
+function ThingSwitch({ label, size, value, onChange, marks = false, className = '' }) {
+  return (
+    <div className={`thing-switch ${className}`.trim()}>
+      <GlassTabs
+        aria-label={label}
+        size={size}
+        value={value}
+        onValueChange={onChange}
+        highlightClassName="thing-on"
+        options={ANSWERS.map((n, index) => ({ value: String(n), label: t(`answer.${n}.label`), icon: marks ? <ThingMark index={index} /> : undefined }))}
+      />
+    </div>
+  )
+}
+
 /** The words of a model that explains itself in steps, read from the page's copy under
  *  `prefix` (twin, ask or work): one sentence per step, and the words each step writes on
  *  the model itself. A model with no steps has none. */
@@ -87,22 +144,13 @@ function StepText({ texts, view, className }) {
   )
 }
 
-/** What the twin does: "ask it" and "let it work", each with its own model. Both follow the
- *  answer picked on the page, so the same thing is in view in all three models. A click on
- *  a model moves it to its next step, and the line under the card says what it now shows. */
-function Jobs({ theme, answer, pick, tabSize, steps, turn, hint }) {
+/** What the twin does: "ask it" and "let it work", each with its own model and, under the
+ *  model, its own switch: a card shows the thing picked on that card and no other. A click
+ *  on a model moves it to its next step, and the line under the card says what it now shows. */
+function Jobs({ theme, picks, pick, steps, turn, turned }) {
   const labels = ANSWERS.map((n) => t(`answer.${n}.label`))
   return (
     <>
-      <div className="jobs-tabs">
-        <GlassTabs
-          aria-label={t('jobs.pick')}
-          size={tabSize}
-          value={answer}
-          onValueChange={(value) => pick(value, 'jobs')}
-          options={ANSWERS.map((n) => ({ value: String(n), label: t(`answer.${n}.label`) }))}
-        />
-      </div>
       <div className="jobs">
         {TWIN_JOBS.map((job) => (
           <article className="panel job" key={job}>
@@ -110,20 +158,21 @@ function Jobs({ theme, answer, pick, tabSize, steps, turn, hint }) {
               kind={t(`${job}.scene`)}
               name={`${version.slug}-${job}`}
               theme={theme}
-              focus={Number(answer) - 1}
+              focus={Number(picks[job]) - 1}
               labels={labels}
               notes={has(`${job}.sides`) ? listOf(t(`${job}.sides`)) : []}
               notesUnder
               view={steps[job].view}
               words={steps[job].words}
               turn={t('twin.turn')}
-              hint={hint}
+              hint={!turned[job]}
               onTurn={() => turn(job)}
-              onPick={(index) => pick(String(index + 1), job)}
+              onPick={(index) => pick(job, String(index + 1), 'model')}
               description={t(`${job}.picture`)}
             />
+            <ThingSwitch marks label={`${t(`${job}.title`)}: ${t('jobs.pick')}`} size="sm" value={picks[job]} onChange={(value) => pick(job, value)} />
             <p className="eyebrow">{t(`${job}.title`)}</p>
-            <Swap keys={ANSWERS.map(String)} current={answer} itemClass="job-copy" moved>
+            <Swap keys={ANSWERS.map(String)} current={picks[job]} itemClass="job-copy" moved>
               {(n) => (
                 <>
                   <h3>{t(`${job}.${n}.heading`)}</h3>
@@ -146,7 +195,10 @@ function Jobs({ theme, answer, pick, tabSize, steps, turn, hint }) {
  *  every page. */
 export default function TwinPage() {
   const [theme, setTheme] = useTheme()
-  const [answer, setAnswer] = useState(String(ANSWERS[0]))
+  // each model shows the thing picked on its own switch: the one on the first screen (which
+  // the answer card follows), "ask it" and "let it work"
+  const [picks, setPicks] = useState({ twin: String(ANSWERS[0]), ask: String(ANSWERS[0]), work: String(ANSWERS[0]) })
+  const answer = picks.twin
   const [picked, setPicked] = useState(false)
   const tabSize = useTabSize()
 
@@ -154,11 +206,11 @@ export default function TwinPage() {
   // the model goes to its next step, and round again.
   const models = useMemo(() => ({ twin: stepsOf('twin'), ask: stepsOf('ask'), work: stepsOf('work') }), [])
   const [views, setViews] = useState({ twin: 0, ask: 0, work: 0 })
-  const [turned, setTurned] = useState(false)
+  const [turned, setTurned] = useState({ twin: false, ask: false, work: false }) // which models have been tapped
   const turn = (model) => {
     const to = (views[model] + 1) % models[model].texts.length
     setViews({ ...views, [model]: to })
-    setTurned(true)
+    setTurned({ ...turned, [model]: true })
     track('twin_step_changed', { model, step: to + 1 })
   }
   const steps = Object.fromEntries(Object.entries(models).map(([model, words]) => [model, { ...words, view: views[model] }]))
@@ -170,11 +222,11 @@ export default function TwinPage() {
     if (id) document.getElementById(id)?.scrollIntoView()
   }, [])
 
-  const pick = (value, from = 'tabs') => {
-    if (!value || value === answer) return
-    setAnswer(value)
-    setPicked(true)
-    track('answer_selected', { answer: t(`answer.${value}.label`).toLowerCase(), from })
+  const pick = (model, value, from = 'switch') => {
+    if (!value || value === picks[model]) return
+    setPicks({ ...picks, [model]: value })
+    if (model === 'twin') setPicked(true)
+    track('answer_selected', { answer: t(`answer.${value}.label`).toLowerCase(), from, model })
   }
 
   return (
@@ -210,30 +262,21 @@ export default function TwinPage() {
                 view={steps.twin.view}
                 words={steps.twin.words}
                 turn={canTurn ? t('twin.turn') : ''}
-                hint={!turned}
+                hint={!turned.twin}
                 onTurn={canTurn ? () => turn('twin') : undefined}
-                onPick={(index) => pick(String(index + 1), 'model')}
+                onPick={(index) => pick('twin', String(index + 1), 'model')}
                 description={t('twin.picture')}
               />
+              <p className="hero-question" id="hero-question">
+                {t('hero.question')}
+              </p>
+              <ThingSwitch className="hero-tabs" marks={has('jobs.pick')} label={t('hero.question')} size={tabSize} value={answer} onChange={(value) => pick('twin', value)} />
               <div aria-live="polite">
                 <StepText texts={steps.twin.texts} view={steps.twin.view} className="twin-caption" />
               </div>
             </div>
 
             <div className="twin-ask">
-              <p className="hero-question" id="hero-question">
-                {t('hero.question')}
-              </p>
-              <div className="hero-tabs">
-                <GlassTabs
-                  aria-label={t('hero.question')}
-                  size={tabSize}
-                  value={answer}
-                  onValueChange={(value) => pick(value)}
-                  options={ANSWERS.map((n) => ({ value: String(n), label: t(`answer.${n}.label`) }))}
-                />
-              </div>
-
               <GlassCard className="answer-card">
                 <Swap keys={ANSWERS.map(String)} current={answer} itemClass="answer-copy" moved={picked}>
                   {(n) => (
@@ -265,7 +308,7 @@ export default function TwinPage() {
               {rich('twin.heading')}
             </h2>
             <p className="twin-definition">{t('twin.definition')}</p>
-            {has('jobs.pick') ? <Jobs theme={theme} answer={answer} pick={pick} tabSize={tabSize} steps={steps} turn={turn} hint={!turned} /> : <Parts />}
+            {has('jobs.pick') ? <Jobs theme={theme} picks={picks} pick={pick} steps={steps} turn={turn} turned={turned} /> : <Parts />}
           </div>
         </section>
 

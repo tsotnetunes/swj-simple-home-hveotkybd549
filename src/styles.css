@@ -1204,10 +1204,43 @@
 }
 
 /* what the twin does: two more models, which follow the answer picked on the page */
-.jobs-tabs {
+/* The switch of a model: which of the four things it shows. It sits right under the
+   model, and the choice made is in the coral that thing has on the model. */
+.thing-switch {
+  container-type: inline-size;
   display: flex;
   justify-content: center;
-  margin-bottom: 20px;
+  max-width: 100%;
+}
+
+.thing-switch .thing-on {
+  background: var(--color-accent);
+}
+
+.thing-switch [role='radio'][aria-checked='true'],
+.thing-switch [role='radio'][aria-checked='true']:hover {
+  color: #16171b;
+}
+
+/* in a narrow place the words alone must fit: the small pictures go */
+@container (max-width: 430px) {
+  .thing-switch .thing-mark {
+    display: none;
+  }
+}
+
+.twin-figure .hero-question {
+  margin: 2px 0 10px;
+  text-align: center;
+}
+
+.twin-figure .hero-tabs {
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.job .thing-switch {
+  margin: 2px 0 18px;
 }
 
 .jobs {
@@ -1309,30 +1342,59 @@
   outline-offset: -4px;
 }
 
-.twin-hint {
+/* The tap mark: a small dot in a ring, in the corner of every model that can be tapped.
+   Until a model has been tapped once a second ring spreads from it, like a touch; after
+   that the mark stays, quietly. No words. */
+.twin-tap {
   position: absolute;
-  bottom: 6px;
-  left: 8px;
-  color: var(--color-label-2);
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.twin-hint::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 7px;
+  bottom: 12px;
+  left: 12px;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid color-mix(in srgb, var(--color-accent) 65%, transparent);
   border-radius: 999px;
-  background: var(--color-accent);
-  animation: hint-pulse 1.8s ease-in-out infinite;
+  opacity: 0.5;
+  transition: opacity 200ms ease, transform 120ms ease;
 }
 
-@keyframes hint-pulse {
-  50% {
-    opacity: 0.25;
+.twin-tap::before,
+.twin-tap::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+}
+
+.twin-tap::before {
+  inset: 5.5px;
+  background: var(--color-accent);
+}
+
+.twin-tap.is-new,
+.twin-turn:hover .twin-tap,
+.twin-turn:focus-visible .twin-tap {
+  opacity: 1;
+}
+
+.twin-turn:active .twin-tap {
+  transform: scale(0.82);
+}
+
+.twin-tap.is-new::after {
+  inset: -1.5px;
+  border: 1.5px solid var(--color-accent);
+  animation: tap-ring 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+}
+
+@keyframes tap-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+
+  65%,
+  100% {
+    opacity: 0;
+    transform: scale(2.3);
   }
 }
 
@@ -1375,14 +1437,9 @@
   }
 }
 
-@media (max-width: 480px) {
-  .twin-hint {
-    font-size: 11.5px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .twin-hint::before {
+  .twin-tap.is-new::after {
     animation: none;
+    opacity: 0;
   }
 }

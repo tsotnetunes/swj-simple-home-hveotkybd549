@@ -21,7 +21,7 @@ const prefersStill = () => window.matchMedia('(prefers-reduced-motion: reduce)')
  *   `notesUnder` each is centred under its point instead of ending to the left of it.
  *   `first` marks the model of the first screen: its picture loads before anything else.
  *   `view` is the step in sight; `words[view]` are the words that step writes on the model.
- *   `turn` says what a click does (for a screen reader, and as the hint while `hint` is on).
+ *   `turn` says what a click does (for a screen reader); the tap mark in the corner beckons while `hint` is on.
  */
 export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesUnder = false, first = false, view = 0, words = [], turn = '', hint = false, onTurn, onPick, description }) {
   const canvas = useRef(null)
@@ -74,6 +74,11 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesU
       points.forEach((point, i) => {
         const tag = tags.current[i]
         if (!tag) return
+        // a thing the camera has left out of the frame (a close view) has no label
+        const gone = point.x < -12 || point.x > sizes.width + 12 || point.y < -12 || point.y > sizes.height + 12
+        const clear = gone ? 0 : point.shown ?? 1
+        set(tag, 'opacity', clear.toFixed(2).replace(/\.?0+$/, ''))
+        set(tag, 'pointerEvents', clear < 0.5 ? 'none' : '')
         const [halfW, halfH] = sizes.tags[i]
         let x = point.x
         let y = point.y
@@ -188,12 +193,9 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesU
       />
       <canvas ref={canvas} role="img" aria-label={description} />
       {canTurn && (
-        <button type="button" className="twin-turn" onClick={onTurn} aria-label={turn}>
-          {hint && (
-            <span className="twin-hint" aria-hidden="true">
-              {turn}
-            </span>
-          )}
+        <button type="button" className="twin-turn" onClick={onTurn} aria-label={turn} title={turn}>
+          {/* the tap mark: it beckons until this model has been tapped once, then stays quietly */}
+          <span className={hint ? 'twin-tap is-new' : 'twin-tap'} aria-hidden="true" />
         </button>
       )}
       {/* The tabs are the real control; these repeat it for a pointer, on the model. */}

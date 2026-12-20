@@ -79,7 +79,10 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
   twin is made of, in three parts (`twin.part_1` to `twin.part_3`). Twin 4 shows what the
   twin does instead: two more models, "ask it" and "let it work" (the `ask.*` and `work.*`
   keys, with a line for each of the four answers). All three of its models show the same
-  four things and follow one pick, from the tabs or from any model.
+  four things, and each has its own switch right under it (`ThingSwitch` in
+  `src/TwinPage.jsx`): the four things in miniature, the one picked in the coral it has on
+  the model. A switch, or a label on a model, moves that model and its card only; the
+  answer card on the first screen follows the first model's switch.
 - The second set of models is `layers` (the stack, with its layers named by `twin.layers`
   and a coral trace from a tool, past its records, to the thing in view), `answers` and
   `handoff`. Twins 1 to 3 keep the first set, unchanged.
@@ -102,9 +105,11 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
     from the thing in view and sends the answer to the card, whose lines are then written;
     then all four things stream into the core at once; then the card comes forward and
     its figures rise one by one;
-  - "let it work" shows a change in a tool crossing the glass to its twin (`work.sides`
-    names the two plates); then one agent for each thing, each at its own pace; then a
-    draft that leaves the twin, waits at a gate on the glass, is approved and goes on.
+  - "let it work" shows both plates (`work.sides` names them), with changes in every tool
+    crossing the glass to its twin; then the twin alone, the tools drawn back, with one
+    agent for each thing that leaves a piece of work at it; then, seen facing the glass,
+    a draft that leaves the twin, waits at a gate, is approved and goes through to the
+    tools behind it, with only the thing in view named.
   Each step has a sentence under the model (`twin.step_1` to `twin.step_3`, and the same
   for `ask.` and `work.`) and may write a few words on the model itself
   (`twin.step_2.words`, a list; the check script knows how many each step needs). On a
