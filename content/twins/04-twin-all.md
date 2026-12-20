@@ -9,7 +9,8 @@ It repeats only the keys it changes; every other word comes from content/home.md
 lines are named by their id in content/proof.md. The four answer labels share one row on a
 phone and sit on the 3D models: 24 letters in total, at most. A word between *stars* in a
 heading is set in coral. The section heading holds non-breaking spaces, so "Ask it." and
-"Let it work." never split across lines. No em dashes.
+"Let it work." never split across lines. A click on a model moves it to its next view: the
+views are named in order (twin.views, ask.views, work.views). No em dashes.
 -->
 
 ## About this page (shown on the compare page only)
@@ -44,6 +45,12 @@ Digital twin
 
 <!-- copy:twin.layers -->
 Your business, Its records, Your tools
+
+<!-- copy:twin.views -->
+Stacked, Opened, From above
+
+<!-- copy:twin.turn -->
+Click to change the view
 
 <!-- copy:twin.picture -->
 A small white 3D model of three stacked plates: your tools at the bottom, the records in the middle, and your business in miniature on top. A coral line runs from one tool up to the thing in view.
@@ -114,6 +121,9 @@ Pick a part of your business
 <!-- copy:ask.scene -->
 answers
 
+<!-- copy:ask.views -->
+Asked, Drawn in, From the side
+
 <!-- copy:ask.title -->
 Ask it
 
@@ -151,6 +161,9 @@ Ad spend, enrollments and refunds joined into one true number.
 
 <!-- copy:work.scene -->
 handoff
+
+<!-- copy:work.views -->
+Side by side, In step, Through the glass
 
 <!-- copy:work.title -->
 Let it work

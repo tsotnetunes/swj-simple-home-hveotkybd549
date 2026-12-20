@@ -37,11 +37,17 @@ export const TWIN_SCENES = ['stack', 'graph', 'mirror', 'layers', 'answers', 'ha
 export const TWIN_LAYOUTS = ['split', 'center', 'reverse']
 export const TWIN_BASE_KEYS = ['twin.scene', 'twin.layout', 'twin.eyebrow', 'twin.picture', 'twin.label', 'twin.heading', 'twin.definition']
 export const TWIN_PART_KEYS = TWIN_PARTS.flatMap((n) => [`twin.part_${n}.heading`, `twin.part_${n}.body`])
+// How many views each scene has: a click on the model moves it to the next one. A page
+// names them in order (`twin.views`, `ask.views`, `work.views`).
+export const TWIN_VIEWS = { stack: 1, graph: 1, mirror: 1, layers: 3, answers: 3, handoff: 3 }
 export const TWIN_JOB_KEYS = [
   'twin.layers',
+  'twin.views',
+  'twin.turn',
   'jobs.pick',
   ...TWIN_JOBS.flatMap((job) => [
     `${job}.scene`,
+    `${job}.views`,
     `${job}.title`,
     `${job}.line`,
     `${job}.picture`,

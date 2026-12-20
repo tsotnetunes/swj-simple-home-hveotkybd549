@@ -3,7 +3,7 @@ import { GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { setupAnalytics, track } from './analytics.js'
 import { ANSWERS } from './content-keys.js'
 import { Header, useTheme } from './Header.jsx'
-import { Book, BookButton, Faq, Proof, SiteFooter, Steps, useTabSize } from './sections.jsx'
+import { Book, BookButton, Faq, Logos, Proof, SiteFooter, Steps, useTabSize } from './sections.jsx'
 import { has, rich, t } from './site.jsx'
 
 export default function App() {
@@ -74,6 +74,8 @@ export default function App() {
             {has('hero.tools') && <p className="hero-tools">{t('hero.tools')}</p>}
           </div>
         </section>
+
+        <Logos />
 
         <Steps />
 

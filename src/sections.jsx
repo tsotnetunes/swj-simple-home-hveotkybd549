@@ -88,7 +88,7 @@ export function Steps() {
   )
 }
 
-/** The results this page shows, by their ids in content/proof.md, the founders and the logos. */
+/** The results this page shows, by their ids in content/proof.md, and the founders. */
 export function Proof() {
   const lead = t('proof.lead')
   const more = has('proof.more') ? listOf(t('proof.more')) : []
@@ -134,11 +134,22 @@ export function Proof() {
             </li>
           </ul>
         </div>
+      </div>
+    </section>
+  )
+}
+
+/** Where the founders come from: one quiet line and the logos, straight under the first
+ *  screen, so a visitor meets them before the details. */
+export function Logos() {
+  return (
+    <section className="logo-band" aria-label={t('proof.logos_label')}>
+      <div className="shell">
         <p className="logos-label">{t('proof.logos_label')}</p>
         <ul className="logos">
           {LOGOS.map((logo) => (
             <li key={logo.file}>
-              <img src={file(`assets/logos/${logo.file}`)} alt={logo.name} loading="lazy" />
+              <img src={file(`assets/logos/${logo.file}`)} alt={logo.name} />
             </li>
           ))}
         </ul>

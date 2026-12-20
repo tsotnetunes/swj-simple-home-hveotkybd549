@@ -4,7 +4,7 @@ import { setupAnalytics, track } from './analytics.js'
 import { ANSWERS, TWIN_JOBS, TWIN_PARTS } from './content-keys.js'
 import { listOf } from './copy.js'
 import { Header, useTheme } from './Header.jsx'
-import { Book, BookButton, Faq, Proof, SiteFooter, Steps, useTabSize } from './sections.jsx'
+import { Book, BookButton, Faq, Logos, Proof, SiteFooter, Steps, useTabSize } from './sections.jsx'
 import { has, rich, t, version } from './site.jsx'
 import { TwinStage } from './twin/TwinStage.jsx'
 
@@ -81,6 +81,8 @@ function Jobs({ theme, answer, pick, tabSize }) {
               theme={theme}
               focus={Number(answer) - 1}
               labels={labels}
+              views={listOf(t(`${job}.views`))}
+              turn={t('twin.turn')}
               onPick={(index) => pick(String(index + 1), job)}
               description={t(`${job}.picture`)}
             />
@@ -147,6 +149,8 @@ export default function TwinPage() {
               focus={Number(answer) - 1}
               labels={ANSWERS.map((n) => t(`answer.${n}.label`))}
               notes={has('twin.layers') ? listOf(t('twin.layers')) : []}
+              views={has('twin.views') ? listOf(t('twin.views')) : []}
+              turn={has('twin.turn') ? t('twin.turn') : ''}
               onPick={(index) => pick(String(index + 1), 'model')}
               description={t('twin.picture')}
             />
@@ -180,6 +184,8 @@ export default function TwinPage() {
             </div>
           </div>
         </section>
+
+        <Logos />
 
         <section className="section twin-parts" aria-labelledby="twin-title">
           <div className="shell">
