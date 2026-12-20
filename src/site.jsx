@@ -3,47 +3,47 @@
 // /v/<slug>/, /i/<slug>/ or /t/<slug>/ (set on
 // <html> by the build), or ?v=<slug> on the control's address, which also works with
 // `npm run dev`.
-import homeText from '../content/home.md?raw'
-import proofText from '../content/proof.md?raw'
-import { readCopy, versionFromFile } from './copy.js'
-
-const versionFiles = import.meta.glob('../content/versions/*.md', { query: '?raw', import: 'default', eager: true })
-const industryFiles = import.meta.glob('../content/industries/*.md', { query: '?raw', import: 'default', eager: true })
-const twinFiles = import.meta.glob('../content/twins/*.md', { query: '?raw', import: 'default', eager: true })
-
-const shared = { ...readCopy(homeText), ...readCopy(proofText, 'content/proof.md') }
-
-const pagesFrom = (files, folder) =>
-  Object.entries(files)
-    .map(([path, text]) => ({ ...versionFromFile(path), folder, copy: { ...shared, ...readCopy(text, path) } }))
-    .sort((a, b) => a.number - b.number)
-
-/** The control (number 0, slug "home"), then each product version in the order of its file name. */
-export const VERSIONS = [{ number: 0, slug: 'home', folder: '', copy: shared }, ...pagesFrom(versionFiles, 'v')]
-/** Each industry page, in the order of its file name. */
-export const INDUSTRIES = pagesFrom(industryFiles, 'i')
-/** Each digital twin page, in the order of its file name. */
-export const TWINS = pagesFrom(twinFiles, 't')
+import { HOME, shared } from './shared-copy.js'
 
 const root = document.documentElement
 const asked = root.dataset.version || new URLSearchParams(window.location.search).get('v') || 'home'
 
 /** True on /versions/, the page that shows all of them side by side. */
 export const isComparePage = asked === 'versions'
-export const version = [...VERSIONS, ...INDUSTRIES, ...TWINS].find((v) => v.slug === asked) || VERSIONS[0]
+
+// A built page carries its own words: the build writes them into its HTML as
+// <script type="application/json" id="page-copy">, so a page never downloads the words of
+// the other pages. Where there is none (a page named in the address with ?v=<slug>, as
+// `npm run dev` does), every page's words are fetched and the one asked for is picked.
+const carried = () => {
+  try {
+    const page = JSON.parse(document.getElementById('page-copy').textContent)
+    return page.slug === asked ? { ...page, copy: { ...shared, ...page.copy } } : null
+  } catch (error) {
+    return null
+  }
+}
+/** This page: its number, its slug, the folder its address starts with, and its words. */
+export let version = asked === 'home' || isComparePage ? HOME : carried() || HOME
+/** Set while the words of a page named in the address are on their way: main.jsx waits for
+ *  it before it draws anything. Null on every built page. */
+export const ready =
+  version === HOME && asked !== 'home' && !isComparePage
+    ? import('./all-pages.js').then(({ findPage }) => {
+        version = findPage(asked) || HOME
+      })
+    : null
 /** True on a digital twin page, which has its own first screen (TwinPage.jsx). */
-export const isTwinPage = version.folder === 't'
+export const isTwinPage = () => version.folder === 't'
 /** The way back to the folder the control lives in: "./", "../" or "../../". */
 export const base = root.dataset.base || './'
 
-const copy = version.copy
-
-export const has = (key) => key in copy
+export const has = (key) => key in version.copy
 
 /** One string of this page, by its copy key. */
 export function t(key) {
-  if (!(key in copy)) throw new Error(`No copy key "${key}" for the page "${version.slug}"`)
-  return copy[key]
+  if (!(key in version.copy)) throw new Error(`No copy key "${key}" for the page "${version.slug}"`)
+  return version.copy[key]
 }
 
 /** The same, with `*words*` set in italics. */

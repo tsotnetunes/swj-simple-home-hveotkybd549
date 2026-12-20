@@ -63,6 +63,7 @@ export const TWIN_JOB_KEYS = [
   ]),
   ...stepKeys('ask', 'answers'),
   ...stepKeys('work', 'handoff'),
+  'work.sides', // the names of the two plates: your tools, the twin
 ]
 export const TWIN_KEYS = [...TWIN_BASE_KEYS, ...TWIN_PART_KEYS, ...TWIN_JOB_KEYS]
 

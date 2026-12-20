@@ -1177,6 +1177,11 @@
   background: currentColor;
 }
 
+/* a name centred under its point (the two plates of "let it work") has no tick */
+.twin-note.is-under::after {
+  display: none;
+}
+
 /* on a small model a name may reach over the corner of its plate, so it gets a ground */
 @container (max-width: 480px) {
   .twin-note {

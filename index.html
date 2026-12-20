@@ -20,7 +20,9 @@
     document.documentElement.setAttribute('data-theme', theme);
   })();
 </script>
-<script src="./site-config.js"></script>
+<!-- The calendar starts later (src/Booking.jsx); its connection opens now, so it is quick then. -->
+<link rel="preconnect" href="https://app.cal.com" crossorigin>
+<script src="./site-config.js" defer></script>
 </head>
 <body>
 <div id="root"></div>

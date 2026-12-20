@@ -112,6 +112,8 @@ function Jobs({ theme, answer, pick, tabSize, steps, turn, hint }) {
               theme={theme}
               focus={Number(answer) - 1}
               labels={labels}
+              notes={has(`${job}.sides`) ? listOf(t(`${job}.sides`)) : []}
+              notesUnder
               view={steps[job].view}
               words={steps[job].words}
               turn={t('twin.turn')}
@@ -200,6 +202,7 @@ export default function TwinPage() {
               <TwinStage
                 kind={t('twin.scene')}
                 name={version.slug}
+                first
                 theme={theme}
                 focus={Number(answer) - 1}
                 labels={ANSWERS.map((n) => t(`answer.${n}.label`))}

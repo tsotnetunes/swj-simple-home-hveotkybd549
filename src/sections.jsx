@@ -16,13 +16,21 @@ import { listOf } from './copy.js'
 import { file, has, rich, site, t } from './site.jsx'
 
 const LOGOS = [
-  { file: 'futureproof.png', name: 'Futureproof Music School' },
-  { file: 'tunepal.png', name: 'TunePal' },
-  { file: '343-labs.png', name: '343 Labs' },
-  { file: 'icon-collective.png', name: 'Icon Collective' },
+  { file: 'futureproof.webp', name: 'Futureproof Music School' },
+  { file: 'tunepal.webp', name: 'TunePal' },
+  { file: '343-labs.webp', name: '343 Labs' },
+  { file: 'icon-collective.webp', name: 'Icon Collective' },
   { file: 'point-blank.svg', name: 'Point Blank' },
   { file: 'native-instruments.svg', name: 'Native Instruments' },
 ]
+
+/** A founder's photo. It is shown 56 px wide, so the browser is offered a 168 px file (three
+ *  times that, enough for any phone) and takes the 640 px one only where it would show. */
+const portrait = (name) => ({
+  src: file(`assets/${name}-640.jpg`),
+  srcSet: `${file(`assets/${name}-168.jpg`)} 168w, ${file(`assets/${name}-640.jpg`)} 640w`,
+  sizes: '56px',
+})
 
 /** The answer tabs: the 48 px touch row where it fits, one size down on narrow phones, as the
  *  kit's own demo does (a control is never scaled). Tune the widths here if a label changes. */
@@ -119,14 +127,14 @@ export function Proof() {
           </div>
           <ul className="panel people">
             <li>
-              <img src={file('assets/john-von-640.jpg')} alt="" width="56" height="56" />
+              <img {...portrait('john-von')} alt="" width="56" height="56" loading="lazy" decoding="async" />
               <span>
                 <strong>{t('proof.john.name')}</strong>
                 <span>{t('proof.john.role')}</span>
               </span>
             </li>
             <li>
-              <img src={file('assets/tsotne-photo-640.jpg')} alt="" width="56" height="56" />
+              <img {...portrait('tsotne-photo')} alt="" width="56" height="56" loading="lazy" decoding="async" />
               <span>
                 <strong>{t('proof.tsotne.name')}</strong>
                 <span>{t('proof.tsotne.role')}</span>
@@ -149,7 +157,7 @@ export function Logos() {
         <ul className="logos">
           {LOGOS.map((logo) => (
             <li key={logo.file}>
-              <img src={file(`assets/logos/${logo.file}`)} alt={logo.name} />
+              <img src={file(`assets/logos/${logo.file}`)} alt={logo.name} loading="lazy" decoding="async" />
             </li>
           ))}
         </ul>

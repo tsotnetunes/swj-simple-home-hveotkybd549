@@ -32,23 +32,34 @@ const versionPages = () => ({
   name: 'swj-version-pages',
   apply: 'build',
   closeBundle() {
-    const control = readFileSync(here('./dist/index.html'), 'utf8')
+    // The glass kit fetches its drawing code after the page's script has run: every page
+    // asks for that file from its HTML instead, so the two download side by side.
+    const glass = readdirSync(here('./dist/app/')).find((file) => /^runtime-.*\.js$/.test(file))
+    let control = readFileSync(here('./dist/index.html'), 'utf8')
+    if (glass && !control.includes(glass)) {
+      control = control.replace('</head>', `<link rel="modulepreload" crossorigin href="./app/${glass}">\n</head>`)
+      writeFileSync(here('./dist/index.html'), control)
+    }
     const copy = home()
-    const write = (folder, version, title, description) => {
+    // `page` is a version's number, folder and own words: its HTML carries them, so its
+    // script need not hold every page's words (src/site.jsx reads them back).
+    const write = (folder, version, title, description, page) => {
       const up = '../'.repeat(folder.split('/').length)
+      const extra = page ? [`<script type="application/json" id="page-copy">${JSON.stringify(page).replace(/</g, '\\u003c')}</script>`] : []
       const html = control
         .replace('<html lang="en"', `<html lang="en" data-version="${version}" data-base="${up}"`)
         .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
         .replace(/(<meta name="description" content=")[^"]*(")/, `$1${escapeHtml(description)}$2`)
+        .replace('</head>', `${extra.join('\n')}\n</head>`)
         .replaceAll('="./', `="${up}`)
       mkdirSync(here(`./dist/${folder}/`), { recursive: true })
       writeFileSync(here(`./dist/${folder}/index.html`), html)
     }
     for (const [source, folder] of [['versions', 'v'], ['industries', 'i'], ['twins', 't']]) {
       for (const name of readdirSync(here(`./content/${source}/`)).filter((file) => file.endsWith('.md'))) {
-        const { slug } = versionFromFile(name)
+        const { slug, number } = versionFromFile(name)
         const own = readCopy(readFileSync(here(`./content/${source}/${name}`), 'utf8'), name)
-        write(`${folder}/${slug}`, slug, own['page.title'], own['page.description'])
+        write(`${folder}/${slug}`, slug, own['page.title'], own['page.description'], { number, slug, folder, copy: own })
       }
     }
     write('versions', 'versions', copy['versions.title'], copy['versions.description'])

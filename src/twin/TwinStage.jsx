@@ -10,16 +10,20 @@ const prefersStill = () => window.matchMedia('(prefers-reduced-motion: reduce)')
  * the picture simply stays. The labels on the model pick an answer, like the tabs do. A
  * model that explains itself in steps moves to the next step when it is clicked anywhere
  * else: the page keeps the step (`view`) and shows the words that go with it.
+ * The 3D scene starts when the model is near the screen, so a model further down the page
+ * costs nothing until the visitor is on the way to it.
  *
  * @param {{ kind: string, name: string, theme: 'light'|'dark', focus: number, labels: string[],
  *           notes?: string[], view?: number, words?: string[][], turn?: string, hint?: boolean,
  *           onTurn?: () => void, onPick: (index: number) => void, description: string }} props
  *   `name` names this model on its page: its picture is public/twins/<name>-<theme>.webp.
- *   `notes` are captions the scene has places for (the names of the stack's layers).
+ *   `notes` are captions the scene has places for (the names of the stack's layers); with
+ *   `notesUnder` each is centred under its point instead of ending to the left of it.
+ *   `first` marks the model of the first screen: its picture loads before anything else.
  *   `view` is the step in sight; `words[view]` are the words that step writes on the model.
  *   `turn` says what a click does (for a screen reader, and as the hint while `hint` is on).
  */
-export function TwinStage({ kind, name, theme, focus, labels, notes = [], view = 0, words = [], turn = '', hint = false, onTurn, onPick, description }) {
+export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesUnder = false, first = false, view = 0, words = [], turn = '', hint = false, onTurn, onPick, description }) {
   const canvas = useRef(null)
   const tags = useRef([])
   const captions = useRef([])
@@ -30,6 +34,8 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], view =
   const stale = useRef(false) // the words changed, so their sizes must be read again
   const latest = useRef({ theme, focus })
   latest.current = { theme, focus }
+  const under = useRef(notesUnder)
+  under.current = notesUnder
 
   useEffect(() => {
     let gone = false
@@ -43,6 +49,7 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], view =
         height: box.clientHeight,
         tags: tags.current.map((tag) => (tag ? [tag.offsetWidth / 2, tag.offsetHeight / 2] : [0, 0])),
         captions: captions.current.map((caption) => (caption ? caption.offsetWidth + 12 : 0)),
+        captionHeight: captions.current[0]?.offsetHeight || 0,
         marks: marks.current.map((mark) => (mark ? [mark.offsetWidth / 2, mark.offsetHeight / 2] : [0, 0])),
       }
     }
@@ -50,6 +57,16 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], view =
       sizes = null
     })
     resized.observe(canvas.current.parentElement)
+    // A style is written only when it changes: most frames move a label by less than the
+    // tenth of a pixel it is placed to.
+    const was = new WeakMap()
+    const set = (node, key, value) => {
+      let last = was.get(node)
+      if (!last) was.set(node, (last = {}))
+      if (last[key] === value) return
+      last[key] = value
+      node.style[key] = value
+    }
     const place = (points, ends, spots) => {
       if (!sizes || stale.current) measure()
       stale.current = false
@@ -70,17 +87,24 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], view =
         }
         x = Math.max(halfW + 2, Math.min(sizes.width - halfW - 2, x))
         if (!point.side) y = Math.max(halfH + 2, Math.min(sizes.height - halfH - 2, y))
-        tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${lift})`
+        set(tag, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${lift})`)
         const topOf = point.side ? (point.side > 0 ? y + 5 : y - 5 - 2 * halfH) : y - halfH
         boxes[i] = { x, top: topOf, bottom: topOf + 2 * halfH }
       })
-      // a caption ends just left of its point
+      // a caption ends just left of its point, or sits centred under it
       ends.forEach((point, i) => {
         const caption = captions.current[i]
         if (!caption) return
-        const x = Math.max(sizes.captions[i], point.x)
-        caption.style.transform = `translate(${x.toFixed(1)}px, ${point.y.toFixed(1)}px) translate(calc(-100% - 10px), -50%)`
-        caption.style.opacity = point.shown.toFixed(2)
+        if (under.current) {
+          const halfW = (sizes.captions[i] - 12) / 2
+          const x = Math.max(halfW + 2, Math.min(sizes.width - halfW - 2, point.x))
+          const y = Math.min(sizes.height - sizes.captionHeight - 2, point.y + 6)
+          set(caption, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, 0)`)
+        } else {
+          const x = Math.max(sizes.captions[i], point.x)
+          set(caption, 'transform', `translate(${x.toFixed(1)}px, ${point.y.toFixed(1)}px) translate(calc(-100% - 10px), -50%)`)
+        }
+        set(caption, 'opacity', point.shown.toFixed(2))
       })
       // the words a step writes on the model: centred on their point, kept inside the stage
       spots.forEach((point, i) => {
@@ -95,11 +119,12 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], view =
           y = box.bottom + halfH + 2
           if (y + halfH > sizes.height - 2) y = box.top - halfH - 2
         }
-        mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`
-        mark.style.opacity = point.shown.toFixed(2)
+        set(mark, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`)
+        set(mark, 'opacity', point.shown.toFixed(2))
       })
     }
-    import('./scene.js')
+    const start = () =>
+      import('./scene.js')
       .then(({ createTwinScene }) => {
         if (gone || !canvas.current) return
         scene.current = createTwinScene(canvas.current, {
@@ -117,8 +142,20 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], view =
       .catch(() => {
         // no WebGL, or the file did not arrive: the poster stays
       })
+    // Start when the model is within about half a screen of the window (at once, for a
+    // model that is already there): until then its picture stands in for it.
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        near.disconnect()
+        start()
+      },
+      { rootMargin: '60% 0px' },
+    )
+    near.observe(canvas.current.parentElement)
     return () => {
       gone = true
+      near.disconnect()
       resized.disconnect()
       scene.current?.dispose()
       scene.current = null
@@ -141,7 +178,14 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], view =
 
   return (
     <div className={live ? 'twin-stage is-live' : 'twin-stage'} data-twin={name}>
-      <img className="twin-poster" src={file(`twins/${name}-${theme}.webp`)} alt="" />
+      <img
+        className="twin-poster"
+        src={file(`twins/${name}-${theme}.webp`)}
+        alt=""
+        decoding="async"
+        loading={first ? 'eager' : 'lazy'}
+        fetchPriority={first ? 'high' : 'auto'}
+      />
       <canvas ref={canvas} role="img" aria-label={description} />
       {canTurn && (
         <button type="button" className="twin-turn" onClick={onTurn} aria-label={turn}>
@@ -156,8 +200,9 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], view =
       <div className="twin-tags" aria-hidden="true">
         {notes.map((note, i) => (
           <span
-            className="twin-note"
+            className={notesUnder ? 'twin-note is-under' : 'twin-note'}
             key={note}
+            style={{ opacity: 0 }}
             ref={(node) => {
               captions.current[i] = node
             }}

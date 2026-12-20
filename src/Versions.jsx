@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { setupAnalytics, track } from './analytics.js'
 import { Header, useTheme } from './Header.jsx'
-import { file, INDUSTRIES, pageOf, site, t, TWINS, VERSIONS } from './site.jsx'
+import { INDUSTRIES, TWINS, VERSIONS } from './all-pages.js'
+import { file, pageOf, site, t } from './site.jsx'
 
 /** One page's card: a picture of its first screen, its name, headline, buyer and product. */
 function Card({ v }) {

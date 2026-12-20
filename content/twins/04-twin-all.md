@@ -187,6 +187,9 @@ handoff
 <!-- copy:work.title -->
 Let it work
 
+<!-- copy:work.sides -->
+Your tools, The twin
+
 <!-- copy:work.step_1 -->
 It mirrors. Every thing in your tools has a twin, updated as things change.
 

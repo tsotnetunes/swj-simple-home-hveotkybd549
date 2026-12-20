@@ -59,10 +59,24 @@ const server = createServer((request, response) => {
   // software WebGL, so the glass and the 3D models are drawn the same on any machine
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 
-  // every model on the page has drawn
-  const allModelsLive = () => {
+  // every model on the page has drawn. A model starts when it is near the window, so each
+  // one is brought into view first
+  const allModelsLive = async () => {
     const stages = [...document.querySelectorAll('.twin-stage')]
-    return stages.length > 0 && stages.every((stage) => window.__twins && window.__twins[stage.dataset.twin])
+    if (!stages.length) throw new Error('This page has no model.')
+    for (const stage of stages) {
+      stage.scrollIntoView({ block: 'center' })
+      for (let tries = 0; !(window.__twins && window.__twins[stage.dataset.twin]); tries += 1) {
+        if (tries > 900) throw new Error(`The model ${stage.dataset.twin} never started.`)
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
+    }
+    window.scrollTo(0, 0)
+  }
+  // the first model on the page has drawn
+  const firstModelLive = () => {
+    const stage = document.querySelector('.twin-stage')
+    return !!(stage && window.__twins && window.__twins[stage.dataset.twin])
   }
 
   // 1. the posters: each twin model alone, with no background
@@ -71,7 +85,7 @@ const server = createServer((request, response) => {
     for (const slug of wanted('t') ? twins : []) {
       const page = await context.newPage()
       await page.goto(`${origin}/t/${slug}/`, { waitUntil: 'load' })
-      await page.waitForFunction(allModelsLive, null, { timeout: 90000 })
+      await page.evaluate(allModelsLive)
       // each model on the page, alone, in the shape it asks for, 520 px on its short side
       const pictures = await page.evaluate(async () => {
         const out = {}
@@ -99,7 +113,7 @@ const server = createServer((request, response) => {
     for (const [slug, path] of pages) {
       const page = await context.newPage()
       await page.goto(origin + path, { waitUntil: 'load' })
-      if (twins.includes(slug)) await page.waitForFunction(allModelsLive, null, { timeout: 90000 })
+      if (twins.includes(slug)) await page.waitForFunction(firstModelLive, null, { timeout: 90000 })
       await page.waitForTimeout(1800) // the glass draws after the first paint
       await page.screenshot({ path: join(out, `${slug}-${theme}.jpg`), type: 'jpeg', quality: 78 })
       await page.close()

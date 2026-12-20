@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { onceInView, track } from './analytics.js'
 
 const NAMESPACE = '30min'
@@ -51,14 +51,54 @@ function watchCalendar(calendar) {
   })
 }
 
+// The calendar is the heaviest thing on the page and sits at the bottom of it, so it does
+// not start with the page. It starts at the first of: the calendar comes within two screens
+// of the window; the visitor points at, touches or tabs to a booking button; the address
+// asks for the calendar (#book); or the page has loaded and had a moment of quiet. In
+// practice it is drawn before anyone reaches it, and the first screen loads without it.
+function startWhenWanted(calendar, start) {
+  let done = false
+  const stops = []
+  const go = () => {
+    if (done) return
+    done = true
+    stops.forEach((stop) => stop())
+    start()
+  }
+  if (window.location.hash === '#book') return go()
+  const near = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && go(), { rootMargin: '200% 0px' })
+  near.observe(calendar)
+  stops.push(() => near.disconnect())
+  const wanted = (event) => event.target instanceof Element && event.target.closest('[data-book], a[href$="#book"]') && go()
+  for (const type of ['pointerover', 'touchstart', 'focusin']) {
+    document.addEventListener(type, wanted, { passive: true })
+    stops.push(() => document.removeEventListener(type, wanted))
+  }
+  const quiet = () => {
+    const timer = window.setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(go, { timeout: 2000 }) : go()), 2500)
+    stops.push(() => window.clearTimeout(timer))
+  }
+  if (document.readyState === 'complete') quiet()
+  else {
+    window.addEventListener('load', quiet, { once: true })
+    stops.push(() => window.removeEventListener('load', quiet))
+  }
+  return go
+}
+
 export function Booking({ theme, fallbackLabel }) {
+  const look = useRef(theme)
+  look.current = theme
   useEffect(() => {
     if (started) return
     started = true
-    startCalendar(theme)
-    watchCalendar(document.getElementById('my-cal-inline-30min'))
+    const calendar = document.getElementById('my-cal-inline-30min')
+    startWhenWanted(calendar, () => {
+      startCalendar(look.current)
+      watchCalendar(calendar)
+    })
     // runs once; later theme changes go through the effect below
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const cal = window.Cal?.ns?.[NAMESPACE]

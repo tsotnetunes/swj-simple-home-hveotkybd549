@@ -92,15 +92,21 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
   each model from `public/twins/`. `npm run shots` makes those pictures too, so run it after
   a change to a scene (`npm run shots -- t` retakes the twin pages only).
 - A model of the second set explains itself in three steps, and a click anywhere on it
-  goes to the next. Each step changes what the model shows, not only the angle: the stack
-  shows its objects, then opens to name its layers and the tool each thing comes from,
-  then is seen from above with the links between the things; "ask it" asks, then reads
-  all four things together, then brings the answer forward with its figures; "let it
-  work" mirrors, then shows the agents at work, then stops the work at a gate on the
-  glass. Each step has a sentence under the model (`twin.step_1` to `twin.step_3`, and the
-  same for `ask.` and `work.`) and may write a few words on the model itself
-  (`twin.step_2.words`, a list; the check script knows how many each step needs). The
-  labels on the model still pick an answer.
+  goes to the next. Each step is one idea, and the change of shape carries it:
+  - the stack is a closed block with the four things on top; then it opens into an
+    exploded view, with its layers named, the tool each thing comes from named over its
+    block and a trace from tool to records to thing; then it is seen from above, the things
+    joined, with a bead running along each join the way it reads;
+  - "ask it" shows a question going into the core and an answer coming out; then all four
+    things being read at once; then the answer brought forward with its figures;
+  - "let it work" shows the two plates, named (`work.sides`); then one agent for each
+    thing going between the core and its thing; then a draft that leaves the twin, waits
+    at a gate on the glass, is approved and goes on.
+  Each step has a sentence under the model (`twin.step_1` to `twin.step_3`, and the same
+  for `ask.` and `work.`) and may write a few words on the model itself
+  (`twin.step_2.words`, a list; the check script knows how many each step needs). On a
+  phone the stack names only the tool of the thing in view. The labels on the model still
+  pick an answer.
 - With "reduce motion" on, the model does not turn or glide: it is redrawn once per change.
 - A word between `*stars*` in a twin page's headline is set in coral.
 
@@ -111,6 +117,26 @@ sentence under a model) is drawn with `Swap` from `src/Swap.jsx`. It lays out ev
 version of the text in the same place and shows one, so the block is always as tall as
 its longest version and the page never changes height. Use it for any new text of that
 kind; do not show one version at a time or set a fixed height.
+
+## What loads when
+
+The first screen comes first; everything else waits for its turn. None of this changes
+what a visitor sees.
+
+- **Words.** A built page carries its own words in its HTML (`page-copy`, written by
+  `vite.config.js`), so its script does not hold the other pages' words. Only the compare
+  page, and a page named with `?v=<slug>`, load them all (`src/all-pages.js`).
+- **3D.** A twin page asks for the 3D file as its script starts. A model's scene starts
+  when the model is within about half a screen of the window; until then its picture
+  stands in. The first model's picture loads first; the others load lazily.
+- **Calendar.** Cal.com's embed starts at the first of: the calendar comes within two
+  screens, a booking button is pointed at, touched or tabbed to, the address ends in
+  `#book`, or the page has loaded and been quiet for a moment (`src/Booking.jsx`).
+- **Pictures.** Logos and the founders' photos load lazily. The logos are lossless WebP.
+  The photos are shown 56 px wide, so there is a 168 px file beside each 640 px one.
+- **Glass.** The glass kit's drawing code is asked for from the HTML, beside the script.
+- **Each frame.** A label's position is written only when it has changed, and the scene
+  makes no new lists per frame.
 
 ## Add, remove or reorder a page
 
@@ -150,6 +176,7 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 | `src/Versions.jsx` | The compare page, `/versions/` |
 | `src/Header.jsx` | The header and the light and dark switch, on every page |
 | `src/site.jsx` | Which version this address shows, and its words |
+| `src/shared-copy.js`, `src/all-pages.js` | The words every page shares; and every page's words at once, for the compare page only |
 | `src/styles.css` | Colours for light and dark, layout, the light behind the glass |
 | `src/Booking.jsx` | Cal.com's inline calendar, as in `_booking.html` of the live site |
 | `src/analytics.js` | The live site's events (`book_session_click`, `calendar_viewed`, …) with the version's name, off until `posthogKey` is set |
