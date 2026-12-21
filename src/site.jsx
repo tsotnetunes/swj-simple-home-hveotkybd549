@@ -6,7 +6,9 @@
 import { HOME, shared } from './shared-copy.js'
 
 const root = document.documentElement
-const asked = root.dataset.version || new URLSearchParams(window.location.search).get('v') || 'home'
+// On the live site (`npm run build:live`) the page is the one the build chose: an address
+// cannot ask for another, and the other pages' words are not shipped.
+const asked = root.dataset.version || (__LIVE__ ? '' : new URLSearchParams(window.location.search).get('v')) || 'home'
 
 /** True on /versions/, the page that shows all of them side by side. */
 export const isComparePage = asked === 'versions'
@@ -28,7 +30,7 @@ export let version = asked === 'home' || isComparePage ? HOME : carried() || HOM
 /** Set while the words of a page named in the address are on their way: main.jsx waits for
  *  it before it draws anything. Null on every built page. */
 export const ready =
-  version === HOME && asked !== 'home' && !isComparePage
+  !__LIVE__ && version === HOME && asked !== 'home' && !isComparePage
     ? import('./all-pages.js').then(({ findPage }) => {
         version = findPage(asked) || HOME
       })

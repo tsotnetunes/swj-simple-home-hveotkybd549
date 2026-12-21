@@ -67,8 +67,8 @@ function ThemeSwitch({ checked, onChange, label }) {
   )
 }
 
-/** The header of every page: the name, the Preview label, the theme switch, and on a
- *  version's page the booking button. */
+/** The header of every page: the name, the Preview label (not on the live site), the theme
+ *  switch, and on a version's page the booking button. */
 export function Header({ theme, setTheme, children }) {
   return (
     <header className="site-header">
@@ -76,7 +76,7 @@ export function Header({ theme, setTheme, children }) {
         <a className="brand" href={site('/')}>
           <span className="wordmark">{t('header.brand')}</span>
         </a>
-        <span className="preview-pill">{t('header.preview')}</span>
+        {!__LIVE__ && <span className="preview-pill">{t('header.preview')}</span>}
         <div className="header-actions">
           <ThemeSwitch
             label={t('header.theme')}

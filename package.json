@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "check": "node scripts/check.mjs",
+    "build:live": "vite build --mode live --outDir dist-live --emptyOutDir",
+    "check:live": "node scripts/check-live.mjs",
+    "place:live": "node scripts/place-live.mjs",
     "shots": "node scripts/shots.cjs",
     "preview": "vite preview"
   },

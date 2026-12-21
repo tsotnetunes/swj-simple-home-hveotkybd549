@@ -1,0 +1,25 @@
+{
+  "page": "twins/04-twin-all.md",
+  "siteUrl": "https://systemswithjudgment.com",
+  "path": "/",
+  "shareImage": "/assets/og-image.png?v=3",
+  "shareImageAlt": "John von Seggern and Tsotne Arbolishvili. AI systems for founders and small teams. 45 daily tasks at Futureproof, 3x Icon enrollment, 15K to 60K followers.",
+  "organization": {
+    "name": "Systems with Judgment",
+    "description": "AI automation for founders and small teams. We automate lead follow-up, reporting, support, and admin inside the tools you already use."
+  },
+  "founders": [
+    {
+      "id": "john",
+      "name": "John von Seggern",
+      "url": "https://www.linkedin.com/in/johnvon/",
+      "jobTitle": "Founder"
+    },
+    {
+      "id": "tsotne",
+      "name": "Tsotne Arbolishvili",
+      "url": "https://www.linkedin.com/in/tsotnetunes/",
+      "jobTitle": "Founder"
+    }
+  ]
+}

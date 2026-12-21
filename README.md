@@ -225,42 +225,42 @@ at `i/<name>/index.html` and the compare page at `versions/index.html`; all of t
 uses relative paths, so the same files work at this address, in a folder of the live site,
 or at its root.
 
-## Move the winner into johnvon23/ai-services
+## Publish to the live site
 
-To move one page, make it the control first: copy its keys from its file in
-`content/versions/` or `content/industries/` over the same keys in `content/home.md`. If the
-other pages are no longer wanted, delete the files in those two folders; the compare page
-then shows the control alone. The steps below then move the control, as before.
+Since December 2026 the homepage of systemswithjudgment.com is one page of this repository:
+the one `live.json` names (`twins/04-twin-all.md`, Twin 4). A copy of this repository sits in
+the live site's repository, johnvon23/ai-services, as `_home/` (GitHub Pages does not serve
+a folder whose name starts with `_`), and the built page is committed at the site's root.
 
-The page was built to move without rewriting: the copy format, the `site-config.js` keys,
-the Cal.com embed, the booking button label and the analytics events are the live site's.
-The page's own script and stylesheet build into `app/`, apart from the shared `assets/`.
+To change the live homepage, work in `ai-services/_home/`:
 
-1. Copy this repository into `ai-services/simple-home/`, without `node_modules/`, `dist/`
-   and `.github/`.
-2. In `simple-home/public/site-config.js`, set `siteUrl` to `""` so links to the full site
-   become relative.
-3. In `simple-home/index.html`, delete the `noindex` line, and delete
-   `simple-home/public/robots.txt` (the live site's own `robots.txt` stays in charge).
-4. In `ai-services/.github/workflows/build-pages.yml`, after "Build all pages from Markdown",
-   add a step that builds the page into a folder of the site, for example `/simple`:
+```
+cd _home
+npm ci
+npm run build:live     # builds the one page into dist-live/
+npm run check:live     # it is the right page, search engines may keep it, no file is missing
+npm run place:live     # writes ../index.html, replaces ../app/ and ../twins/, adds images
+cd ..
+npm run check          # the live site's own checks
+```
 
-   ```yaml
-         - name: Build the one-question page
-           working-directory: simple-home
-           run: |
-             npm ci
-             npm run build
-             npm run check
-             rm -rf ../simple && cp -R dist ../simple
-   ```
+Then commit and push `main`: the live site is that branch as committed.
 
-   and add `simple` to the `git add` line of the commit step. The page then answers at
-   systemswithjudgment.com/simple/, beside the current homepage, for a side-by-side test.
-5. To make it the homepage later, copy `dist/index.html` to the root `index.html` and
-   `dist/app/` to the root `app/` instead, and stop `_assemble.py` writing `index.html`
-   (keep the current homepage at another address if it is still wanted). The homepage
-   checks in `scripts/check-site.mjs` then move with the old page.
+- `npm run build:live` is `vite build --mode live`. In that mode the page has no Preview
+  label, its footer is the live site's (the second brain page and the founders), an address
+  cannot ask for another page, and the other pages' words and the compare page are left
+  out. Its `<head>` gets what the live site's pages have: the canonical address, the share
+  card, the live site's icons, and the organisation, the founders and the page's questions
+  as structured data (`livePage()` in `vite.config.js`; the fixed values are in `live.json`).
+- `npm run place:live` never touches the live site's own `site-config.js`, `robots.txt`,
+  icons or other pages. The page reads the live site's `site-config.js`: it has no
+  `siteUrl`, so the page's links to the rest of the site are relative.
+- To make another page the homepage, change `page` in `live.json` and run the four commands.
+- The homepage before this one is still built by the live site's `_assemble.py`, from
+  `index.md`, at `/classic`. To go back to it, see "The homepage" in the live site's README.
+
+The pages under test stay here, at the preview address: `npm run build` and `npm run check`
+build and check all of them as before, and say nothing about the live page.
 
 ## Take the preview down
 

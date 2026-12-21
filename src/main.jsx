@@ -21,6 +21,6 @@ const start = () => {
   if (isTwinPage()) import('./twin/scene.js').catch(() => {})
   draw(isTwinPage() ? TwinPage : App)
 }
-if (isComparePage) import('./Versions.jsx').then((page) => draw(page.default))
+if (!__LIVE__ && isComparePage) import('./Versions.jsx').then((page) => draw(page.default))
 else if (ready) ready.then(start)
 else start()

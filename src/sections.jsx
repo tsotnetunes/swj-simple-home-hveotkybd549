@@ -207,7 +207,33 @@ export function Book({ theme }) {
   )
 }
 
+/** A link that leaves the site, as the live site's footer writes one. */
+function Away({ href, children }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+      <span className="sr-only"> {t('footer.new_tab')}</span>
+    </a>
+  )
+}
+
 export function SiteFooter() {
+  // On the live site the footer is the live site's own: the second brain page and the two
+  // founders. A preview says that it is one, and links to the other pages under test.
+  if (__LIVE__) {
+    return (
+      <footer className="site-footer">
+        <div className="shell footer-row">
+          <p>{t('footer.copyright')}</p>
+          <p className="footer-links">
+            <a href={site('/secondbrain')}>{t('footer.secondbrain_link')}</a>
+            <Away href="https://www.linkedin.com/in/johnvon/">{t('footer.john_link')}</Away>
+            <Away href="https://www.linkedin.com/in/tsotnetunes/">{t('footer.tsotne_link')}</Away>
+          </p>
+        </div>
+      </footer>
+    )
+  }
   return (
     <footer className="site-footer">
       <div className="shell footer-row">

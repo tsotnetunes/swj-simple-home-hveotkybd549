@@ -197,6 +197,18 @@ A preview for John and Tsotne, not the live site.
 <!-- copy:footer.versions -->
 Compare all pages
 
+<!-- copy:footer.secondbrain_link -->
+What is a second brain?
+
+<!-- copy:footer.john_link -->
+John on LinkedIn
+
+<!-- copy:footer.tsotne_link -->
+Tsotne on LinkedIn
+
+<!-- copy:footer.new_tab -->
+(opens in a new tab)
+
 ## The compare page (/versions/)
 
 <!-- copy:versions.title -->
