@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -11,14 +11,21 @@ const escapeHtml = (text) =>
 const here = (path) => new URL(path, import.meta.url)
 const home = () => readCopy(readFileSync(here('./content/home.md'), 'utf8'))
 
-// The live site shows one page of this repository as its homepage: live.json names it, and
-// `npm run build:live` builds that page alone (see "Publish to the live site" in the README).
+// The live site shows pages of this repository at addresses of its own: live.json lists
+// them (the homepage, and /digital-twin/), and `npm run build:live` builds those alone (see
+// "Publish to the live site" in the README).
 const live = () => JSON.parse(readFileSync(here('./live.json'), 'utf8'))
-const livePageCopy = () => {
-  const { page } = live()
-  const name = page.split('/').pop()
-  return { name, folder: { versions: 'v', industries: 'i', twins: 't' }[page.split('/')[0]], own: readCopy(readFileSync(here(`./content/${page}`), 'utf8'), name) }
-}
+const livePages = () =>
+  live().pages.map((entry) => {
+    const name = entry.page.split('/').pop()
+    return {
+      ...entry,
+      file: name,
+      folder: { versions: 'v', industries: 'i', twins: 't' }[entry.page.split('/')[0]],
+      own: readCopy(readFileSync(here(`./content/${entry.page}`), 'utf8'), name),
+    }
+  })
+const livePageCopy = () => livePages()[0]
 
 // The <title> and the description come from content/home.md, like every other word; on the
 // live site, from the page that is the homepage.
@@ -76,10 +83,13 @@ const versionPages = () => ({
   },
 })
 
-// The live homepage: the one page live.json names, at the root of the site. Its HTML carries
-// its words (as every built page does), and what the live site's pages have in their head:
-// the address search engines should keep, the card shown when the page is shared, the live
-// site's icons, and the organisation, the founders and the questions as structured data.
+// The live pages: each page live.json lists, at its address on the live site. A page's HTML
+// carries its words (as every built page does), and what the live site's pages have in
+// their head: the address search engines should keep, the card shown when the page is
+// shared, the live site's icons, and the organisation, the founders and the questions as
+// structured data. The homepage is the build's own index.html. Any other page gets a folder
+// of its own with everything it needs in it (its script and stylesheet, its pictures, its
+// images), so that it stays as it is when the homepage is built and placed again.
 const livePage = () => {
   let out = 'dist'
   return {
@@ -89,78 +99,107 @@ const livePage = () => {
       out = config.build.outDir
     },
     closeBundle() {
-      const file = here(`./${out}/index.html`)
-      const { siteUrl, path, shareImage, shareImageAlt, organization, founders } = live()
-      const { name, folder, own } = livePageCopy()
-      const { slug, number } = versionFromFile(name)
+      const settings = live()
+      const { siteUrl, organization, founders } = settings
+      const built = readFileSync(here(`./${out}/index.html`), 'utf8')
       const proof = readCopy(readFileSync(here('./content/proof.md'), 'utf8'), 'content/proof.md')
-      const copy = { ...home(), ...proof, ...own }
-      const title = escapeHtml(copy['page.title'])
-      const description = escapeHtml(copy['page.description'])
-      const address = siteUrl + path
-      const image = siteUrl + shareImage
-      const questions = []
-      for (let n = 1; copy[`faq.question_${n}`]; n += 1) {
-        questions.push({ '@type': 'Question', name: copy[`faq.question_${n}`], acceptedAnswer: { '@type': 'Answer', text: copy[`faq.answer_${n}`] } })
-      }
-      const data = {
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': ['Organization', 'ProfessionalService'],
-            '@id': `${siteUrl}/#org`,
-            name: organization.name,
-            url: `${siteUrl}/`,
-            description: organization.description,
-            areaServed: 'Music',
-            founder: founders.map((person) => ({ '@id': `${siteUrl}/#${person.id}` })),
-          },
-          ...founders.map((person) => ({
-            '@type': 'Person',
-            '@id': `${siteUrl}/#${person.id}`,
-            name: person.name,
-            url: person.url,
-            sameAs: [person.url],
-            jobTitle: person.jobTitle,
-            worksFor: { '@id': `${siteUrl}/#org` },
-          })),
-          { '@type': 'FAQPage', '@id': `${siteUrl}/#faq`, mainEntity: questions },
-        ],
-      }
       const safe = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
       const glass = readdirSync(here(`./${out}/app/`)).find((item) => /^runtime-.*\.js$/.test(item))
-      const head = [
-        `<link rel="canonical" href="${address}">`,
-        '<meta property="og:type" content="website">',
-        `<meta property="og:site_name" content="${escapeHtml(organization.name)}">`,
-        `<meta property="og:url" content="${address}">`,
-        `<meta property="og:title" content="${title}">`,
-        `<meta property="og:description" content="${description}">`,
-        `<meta property="og:image" content="${image}">`,
-        '<meta property="og:image:type" content="image/png">',
-        '<meta property="og:image:width" content="1200">',
-        '<meta property="og:image:height" content="630">',
-        `<meta property="og:image:alt" content="${escapeHtml(shareImageAlt)}">`,
-        '<meta name="twitter:card" content="summary_large_image">',
-        `<meta name="twitter:title" content="${title}">`,
-        `<meta name="twitter:description" content="${description}">`,
-        `<meta name="twitter:image" content="${image}">`,
-        `<meta name="twitter:image:alt" content="${escapeHtml(shareImageAlt)}">`,
-        '<link rel="icon" href="/favicon.ico" sizes="32x32">',
-        '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
-        '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
-        `<script type="application/ld+json">${safe(data)}</script>`,
-        `<script type="application/json" id="page-copy">${safe({ number, slug, folder, copy: own })}</script>`,
-        ...(glass ? [`<link rel="modulepreload" crossorigin href="./app/${glass}">`] : []),
-      ]
-      const html = readFileSync(file, 'utf8')
-        .replace('<html lang="en"', `<html lang="en" data-version="${slug}" data-base="./"`)
-        .replace(/<!-- A test page:[^\n]*\n<meta name="robots"[^\n]*\n/, '')
-        .replace(/<link rel="icon" href="\.\/favicon\.svg"[^\n]*\n/, '')
-        .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript><p>${escapeHtml(copy['page.description'])}</p><p>This page needs JavaScript. <a href="/secondbrain">${escapeHtml(copy['footer.secondbrain_link'])}</a></p></noscript>`)
-        .replace('</head>', `${head.join('\n')}\n</head>`)
-      if (/noindex/.test(html) || !html.includes('data-version=')) throw new Error('The live page was not written as expected: check index.html against livePage() in vite.config.js.')
-      writeFileSync(file, html)
+
+      const write = (entry) => {
+        const { slug, number } = versionFromFile(entry.file)
+        const copy = { ...home(), ...proof, ...entry.own }
+        const title = escapeHtml(copy['page.title'])
+        const description = escapeHtml(copy['page.description'])
+        const address = siteUrl + entry.path
+        const image = siteUrl + (entry.shareImage || settings.shareImage)
+        const imageAlt = escapeHtml(entry.shareImageAlt || settings.shareImageAlt)
+        // how far the page is from the top of the site, to reach the site's own site-config.js
+        const up = '../'.repeat(entry.path.split('/').filter(Boolean).length) || './'
+        const questions = []
+        for (let n = 1; copy[`faq.question_${n}`]; n += 1) {
+          questions.push({ '@type': 'Question', name: copy[`faq.question_${n}`], acceptedAnswer: { '@type': 'Answer', text: copy[`faq.answer_${n}`] } })
+        }
+        const data = {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': ['Organization', 'ProfessionalService'],
+              '@id': `${siteUrl}/#org`,
+              name: organization.name,
+              url: `${siteUrl}/`,
+              description: organization.description,
+              areaServed: 'Music',
+              founder: founders.map((person) => ({ '@id': `${siteUrl}/#${person.id}` })),
+            },
+            ...founders.map((person) => ({
+              '@type': 'Person',
+              '@id': `${siteUrl}/#${person.id}`,
+              name: person.name,
+              url: person.url,
+              sameAs: [person.url],
+              jobTitle: person.jobTitle,
+              worksFor: { '@id': `${siteUrl}/#org` },
+            })),
+            { '@type': 'FAQPage', '@id': `${address}#faq`, mainEntity: questions },
+          ],
+        }
+        const head = [
+          `<link rel="canonical" href="${address}">`,
+          '<meta property="og:type" content="website">',
+          `<meta property="og:site_name" content="${escapeHtml(organization.name)}">`,
+          `<meta property="og:url" content="${address}">`,
+          `<meta property="og:title" content="${title}">`,
+          `<meta property="og:description" content="${description}">`,
+          `<meta property="og:image" content="${image}">`,
+          '<meta property="og:image:type" content="image/png">',
+          '<meta property="og:image:width" content="1200">',
+          '<meta property="og:image:height" content="630">',
+          `<meta property="og:image:alt" content="${imageAlt}">`,
+          '<meta name="twitter:card" content="summary_large_image">',
+          `<meta name="twitter:title" content="${title}">`,
+          `<meta name="twitter:description" content="${description}">`,
+          `<meta name="twitter:image" content="${image}">`,
+          `<meta name="twitter:image:alt" content="${imageAlt}">`,
+          '<link rel="icon" href="/favicon.ico" sizes="32x32">',
+          '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+          '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
+          `<script type="application/ld+json">${safe(data)}</script>`,
+          `<script type="application/json" id="page-copy">${safe({ number, slug, folder: entry.folder, copy: entry.own })}</script>`,
+          ...(glass ? [`<link rel="modulepreload" crossorigin href="./app/${glass}">`] : []),
+        ]
+        const html = built
+          .replace('<html lang="en"', `<html lang="en" data-version="${slug}" data-base="./"`)
+          .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+          .replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${description}"`)
+          .replace(/<!-- A test page:[^\n]*\n<meta name="robots"[^\n]*\n/, '')
+          .replace(/<link rel="icon" href="\.\/favicon\.svg"[^\n]*\n/, '')
+          .replace('src="./site-config.js"', `src="${up}site-config.js"`)
+          .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript><p>${escapeHtml(copy['page.description'])}</p><p>This page needs JavaScript. <a href="/secondbrain">${escapeHtml(copy['footer.secondbrain_link'])}</a></p></noscript>`)
+          .replace('</head>', `${head.join('\n')}\n</head>`)
+        if (/noindex/.test(html) || !html.includes('data-version=') || !html.includes(`src="${up}site-config.js"`)) {
+          throw new Error(`The live page ${entry.name} was not written as expected: check index.html against livePage() in vite.config.js.`)
+        }
+        if (entry.path === '/') {
+          writeFileSync(here(`./${out}/index.html`), html)
+          return
+        }
+        // a page of its own: a folder that holds all it needs
+        const root = fileURLToPath(here(`./${out}/`))
+        const folder = `${root}${entry.path.replace(/^\/|\/$/g, '')}`
+        mkdirSync(`${folder}/twins`, { recursive: true })
+        cpSync(`${root}app`, `${folder}/app`, { recursive: true })
+        cpSync(`${root}assets`, `${folder}/assets`, { recursive: true, filter: (source) => !/[\\/]og-[^\\/]*\.png$/.test(source) })
+        for (const picture of readdirSync(`${root}twins`)) {
+          if (picture.startsWith(`${slug}-`)) cpSync(`${root}twins/${picture}`, `${folder}/twins/${picture}`)
+        }
+        writeFileSync(`${folder}/index.html`, html)
+      }
+
+      const pages = livePages()
+      // the pages in folders first: they are written from the build as Vite left it
+      for (const entry of pages.filter((item) => item.path !== '/')) write(entry)
+      for (const entry of pages.filter((item) => item.path === '/')) write(entry)
     },
   }
 }

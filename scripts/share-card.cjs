@@ -26,7 +26,9 @@ try {
 const root = join(__dirname, '..')
 const dist = join(root, 'dist')
 const live = JSON.parse(readFileSync(join(root, 'live.json'), 'utf8'))
-const page = live.page.split('/')
+// the card shows the homepage: the first page of live.json
+const shown = live.pages[0].page
+const page = shown.split('/')
 const folder = { versions: 'v', industries: 'i', twins: 't' }[page[0]]
 const slug = page[1].replace(/^\d+-/, '').replace(/\.md$/, '')
 const target = join(root, 'public', live.shareImage.split('?')[0])
@@ -57,7 +59,7 @@ const { readCopy } = (() => {
   }
   return { readCopy }
 })()
-const copy = { ...readCopy(readFileSync(join(root, 'content/home.md'), 'utf8')), ...readCopy(readFileSync(join(root, 'content', live.page), 'utf8')) }
+const copy = { ...readCopy(readFileSync(join(root, 'content/home.md'), 'utf8')), ...readCopy(readFileSync(join(root, 'content', shown), 'utf8')) }
 const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const heading = escape(copy['hero.heading']).replace(/\*([^*]+)\*/g, '<em>$1</em>')
 // the line under the headline: the last sentence of the page's opening paragraph

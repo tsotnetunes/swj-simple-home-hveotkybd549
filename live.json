@@ -1,7 +1,17 @@
 {
-  "page": "twins/04-twin-all.md",
   "siteUrl": "https://systemswithjudgment.com",
-  "path": "/",
+  "pages": [
+    {
+      "name": "home",
+      "page": "twins/04-twin-all.md",
+      "path": "/"
+    },
+    {
+      "name": "digital-twin",
+      "page": "twins/04-twin-all.md",
+      "path": "/digital-twin/"
+    }
+  ],
   "shareImage": "/assets/og-home-1.png",
   "shareImageAlt": "Systems with Judgment. Create a digital twin of your music business: see it, ask it, and let it do the busywork. A 3D model shows leads, students, tickets and cash as one platform.",
   "organization": {

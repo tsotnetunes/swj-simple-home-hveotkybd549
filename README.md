@@ -124,6 +124,9 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
   (`twin.step_2.words`, a list; the check script knows how many each step needs). On a
   phone the stack names only the tool of the thing in view. The labels on the model still
   pick an answer.
+- A twin page has no small titles over its headings (the lines in capitals with a coral
+  dot were removed in December 2026). The words `twin.eyebrow` and `twin.label` stay in the
+  content files: the share card still shows `twin.eyebrow`.
 - How it moves is in `src/twin/motion.js`: a dot is born at its source, gathers speed,
   slows and is taken in at its target, and never jumps back; each has its own pace, size
   and small wander; paths are curves; what sends a dot gives a little and what takes one
@@ -229,47 +232,67 @@ or at its root.
 
 ## Publish to the live site
 
-Since December 2026 the homepage of systemswithjudgment.com is one page of this repository:
-the one `live.json` names (`twins/04-twin-all.md`, Twin 4). A copy of this repository sits in
-the live site's repository, johnvon23/ai-services, as `_home/` (GitHub Pages does not serve
-a folder whose name starts with `_`), and the built page is committed at the site's root.
+Two addresses of systemswithjudgment.com are pages of this repository. `live.json` lists
+them:
+
+| Name | Address | Page |
+|---|---|---|
+| `home` | `/` | `twins/04-twin-all.md` (Twin 4), since December 2026 |
+| `digital-twin` | `/digital-twin/` | the same page, as a page of its own |
+
+A copy of this repository sits in the live site's repository, johnvon23/ai-services, as
+`_home/` (GitHub Pages does not serve a folder whose name starts with `_`), and the built
+pages are committed there: the homepage at the site's root, `/digital-twin/` in its own
+folder.
 
 To change the live homepage, work in `ai-services/_home/`:
 
 ```
 cd _home
 npm ci
-npm run build:live     # builds the one page into dist-live/
-npm run check:live     # it is the right page, search engines may keep it, no file is missing
-npm run place:live     # writes ../index.html, replaces ../app/ and ../twins/, adds images
+npm run build:live     # builds the live pages into dist-live/
+npm run check:live     # each is the right page, search engines may keep it, no file is missing
+npm run place:live     # the homepage: writes ../index.html, replaces ../app/ and ../twins/
 cd ..
 npm run check          # the live site's own checks
 ```
 
 Then commit and push `main`: the live site is that branch as committed.
 
-- `npm run build:live` is `vite build --mode live`. In that mode the page has no Preview
+- **The two pages are placed apart.** `npm run place:live` places the homepage only.
+  `/digital-twin/` stays exactly as it was committed until it is named:
+  `npm run place:live -- digital-twin`. Its folder holds all it needs (its own `app/`,
+  `twins/` and `assets/`), so building and placing the homepage never changes it. The
+  homepage can therefore be worked on by itself: give it another page in `live.json`, or
+  change the shared code, and `/digital-twin/` keeps its look until someone places it again.
+  (Both are built from the same source: once the two should differ in their words, give the
+  homepage a content file of its own and name it in `live.json`.)
+- `npm run build:live` is `vite build --mode live`. In that mode a page has no Preview
   label, its footer is the live site's (the second brain page and the founders), an address
   cannot ask for another page, and the other pages' words and the compare page are left
   out. Its `<head>` gets what the live site's pages have: the canonical address, the share
   card, the live site's icons, and the organisation, the founders and the page's questions
   as structured data (`livePage()` in `vite.config.js`; the fixed values are in `live.json`).
 - `npm run place:live` never touches the live site's own `site-config.js`, `robots.txt`,
-  icons or other pages. The page reads the live site's `site-config.js`: it has no
-  `siteUrl`, so the page's links to the rest of the site are relative.
-- The share card (the picture a link to the homepage shows in a chat or a feed) is
+  icons or other pages, and replaces a folder only if it holds a page built here. The pages
+  read the live site's `site-config.js`: it has no `siteUrl`, so their links to the rest of
+  the site are relative.
+- The share card (the picture a link to these pages shows in a chat or a feed) is
   `public/assets/og-home-1.png`, named in `live.json` as `shareImage` with its description
-  (`shareImageAlt`). `npm run build && npm run card` draws it again from the page's own
-  headline and first model (it needs Playwright, as `npm run shots` does). Platforms keep a
-  card by its address, and `place:live` does not overwrite an image: to change the card,
-  name a new file in `live.json` (`og-home-2.png`), run `npm run card`, then the four
-  commands. The other pages of the live site keep their own card, `assets/og-image.png`.
-- To make another page the homepage, change `page` in `live.json` and run the four commands.
+  (`shareImageAlt`); a page in `live.json` can name its own. `npm run build && npm run card`
+  draws it again from the homepage's own headline and first model (it needs Playwright, as
+  `npm run shots` does). Platforms keep a card by its address, and `place:live` does not
+  overwrite an image: to change the card, name a new file in `live.json` (`og-home-2.png`),
+  run `npm run card`, then the commands above. The other pages of the live site keep their
+  own card, `assets/og-image.png`.
+- To make another page the homepage, change the `page` of `home` in `live.json` and run the
+  commands. To add an address, add an entry (`name`, `page`, `path` ending in `/`), place it
+  by its name, and add its address to the sitemap list in the live site's `_assemble.py`.
 - The homepage before this one is still built by the live site's `_assemble.py`, from
   `index.md`, at `/classic`. To go back to it, see "The homepage" in the live site's README.
 
 The pages under test stay here, at the preview address: `npm run build` and `npm run check`
-build and check all of them as before, and say nothing about the live page.
+build and check all of them as before, and say nothing about the live pages.
 
 ## Take the preview down
 

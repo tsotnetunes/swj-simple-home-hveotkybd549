@@ -24,12 +24,12 @@ const LOGOS = [
   { file: 'native-instruments.svg', name: 'Native Instruments' },
 ]
 
-/** A founder's photo. It is shown 56 px wide, so the browser is offered a 168 px file (three
- *  times that, enough for any phone) and takes the 640 px one only where it would show. */
+/** A founder's photo. It is shown 96 px wide (80 on a small phone), so the browser is offered
+ *  a 168 px file, a 320 px one for sharper screens, and the 640 px one only where it would show. */
 const portrait = (name) => ({
-  src: file(`assets/${name}-640.jpg`),
-  srcSet: `${file(`assets/${name}-168.jpg`)} 168w, ${file(`assets/${name}-640.jpg`)} 640w`,
-  sizes: '56px',
+  src: file(`assets/${name}-320.jpg`),
+  srcSet: `${file(`assets/${name}-168.jpg`)} 168w, ${file(`assets/${name}-320.jpg`)} 320w, ${file(`assets/${name}-640.jpg`)} 640w`,
+  sizes: '96px',
 })
 
 /** The answer tabs: the 48 px touch row where it fits, one size down on narrow phones, as the
@@ -127,14 +127,14 @@ export function Proof() {
           </div>
           <ul className="panel people">
             <li>
-              <img {...portrait('john-von')} alt="" width="56" height="56" loading="lazy" decoding="async" />
+              <img {...portrait('john-von')} alt="" width="96" height="96" loading="lazy" decoding="async" />
               <span>
                 <strong>{t('proof.john.name')}</strong>
                 <span>{t('proof.john.role')}</span>
               </span>
             </li>
             <li>
-              <img {...portrait('tsotne-photo')} alt="" width="56" height="56" loading="lazy" decoding="async" />
+              <img {...portrait('tsotne-photo')} alt="" width="96" height="96" loading="lazy" decoding="async" />
               <span>
                 <strong>{t('proof.tsotne.name')}</strong>
                 <span>{t('proof.tsotne.role')}</span>

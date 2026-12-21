@@ -119,7 +119,6 @@ function Jobs({ theme, picks, pick, steps, turn, turned }) {
               <StepText texts={steps[job].texts} view={steps[job].view} className="job-line" />
             </div>
             <ThingSwitch marks label={`${t(`${job}.title`)}: ${t('jobs.pick')}`} size="sm" value={picks[job]} onChange={(value) => pick(job, value)} />
-            <p className="eyebrow">{t(`${job}.title`)}</p>
             <Swap keys={ANSWERS.map(String)} current={picks[job]} itemClass="job-copy" moved>
               {(n) => (
                 <>
@@ -190,7 +189,6 @@ export default function TwinPage() {
         <section className={`hero twin-hero layout-${t('twin.layout')}`} aria-labelledby="hero-title">
           <div className="shell twin-hero-inner">
             <div className="twin-intro">
-              <p className="eyebrow">{t('twin.eyebrow')}</p>
               <h1 id="hero-title">{rich('hero.heading')}</h1>
               <p className="hero-sub">{rich('hero.sub')}</p>
             </div>
@@ -249,7 +247,6 @@ export default function TwinPage() {
 
         <section className="section twin-parts" aria-labelledby="twin-title">
           <div className="shell">
-            <p className="eyebrow is-centered">{t('twin.label')}</p>
             <h2 className="section-title" id="twin-title">
               {rich('twin.heading')}
             </h2>
