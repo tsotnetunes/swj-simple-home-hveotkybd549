@@ -211,6 +211,7 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 | `public/site-config.js` | The live site's `site-config.js` keys, plus `siteUrl` |
 | `public/shots/` | The compare page's pictures, made by `npm run shots` |
 | `public/twins/` | Each twin page's model as a picture, light and dark, made by `npm run shots` |
+| `public/assets/og-home-1.png` | The live homepage's share card, made by `npm run card` |
 | `src/components/liquid-glass/` | Liquid Glass UI at commit 476bd84, copied unchanged (MIT, its LICENSE inside) |
 | `scripts/check.mjs` | The checks; `scripts/liquid-glass.sha256` proves the kit's files are unchanged |
 | `public/licenses/liquid-glass-ui.txt` | The kit's MIT licence, published with the site's files |
@@ -256,6 +257,13 @@ Then commit and push `main`: the live site is that branch as committed.
 - `npm run place:live` never touches the live site's own `site-config.js`, `robots.txt`,
   icons or other pages. The page reads the live site's `site-config.js`: it has no
   `siteUrl`, so the page's links to the rest of the site are relative.
+- The share card (the picture a link to the homepage shows in a chat or a feed) is
+  `public/assets/og-home-1.png`, named in `live.json` as `shareImage` with its description
+  (`shareImageAlt`). `npm run build && npm run card` draws it again from the page's own
+  headline and first model (it needs Playwright, as `npm run shots` does). Platforms keep a
+  card by its address, and `place:live` does not overwrite an image: to change the card,
+  name a new file in `live.json` (`og-home-2.png`), run `npm run card`, then the four
+  commands. The other pages of the live site keep their own card, `assets/og-image.png`.
 - To make another page the homepage, change `page` in `live.json` and run the four commands.
 - The homepage before this one is still built by the live site's `_assemble.py`, from
   `index.md`, at `/classic`. To go back to it, see "The homepage" in the live site's README.

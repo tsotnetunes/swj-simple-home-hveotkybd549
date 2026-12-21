@@ -11,6 +11,7 @@
     "check:live": "node scripts/check-live.mjs",
     "place:live": "node scripts/place-live.mjs",
     "shots": "node scripts/shots.cjs",
+    "card": "node scripts/share-card.cjs",
     "preview": "vite preview"
   },
   "engines": {

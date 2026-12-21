@@ -24,6 +24,10 @@ if (!html.includes(`<link rel="canonical" href="${live.siteUrl}${live.path}">`))
 for (const tag of ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card']) {
   if (!html.includes(`"${tag}"`)) fail(`The share card is missing ${tag}.`)
 }
+// the share card is in the build, and the page names it by its address on the live site
+const card = live.shareImage.split('?')[0]
+if (!existsSync(join(out, card))) fail(`The share card ${card} is not in the build: run \`npm run card\` and build again.`)
+if (!html.includes(`<meta property="og:image" content="${live.siteUrl}${live.shareImage}">`)) fail('The page does not name the share card of live.json (og:image).')
 if ((html.match(/<title>/g) || []).length !== 1) fail('The page needs exactly one <title>.')
 if (html.includes('—')) fail('The page has an em dash.')
 
