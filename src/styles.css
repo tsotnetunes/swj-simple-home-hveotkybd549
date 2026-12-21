@@ -1378,7 +1378,6 @@
 
 .twin-figure .hero-tabs {
   justify-content: center;
-  margin-bottom: 12px;
 }
 
 .job .thing-switch {
@@ -1436,10 +1435,11 @@
 }
 
 /* the sentence for the step the model is on (under a card: below a rule) */
+/* the sentence of a model's step: right under the model, as its caption */
 .job-line {
-  margin: 14px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-separator);
+  max-width: 30rem;
+  margin: 6px auto 12px;
+  text-align: center;
 }
 
 .job-line p,
@@ -1568,10 +1568,23 @@
   min-width: 0;
 }
 
+/* The sentence of the first model's step, as the model's caption, right under it. On a
+   wide screen the model stands in the middle of a large square with air under it: there
+   the caption moves up into that air (6% of the square's width), so it reads as part of
+   the model and not as a paragraph further down. The page test checks that no label, word
+   or note of the model is ever under it. */
 .twin-caption {
+  position: relative;
   max-width: 34rem;
-  margin: 4px auto 0;
+  margin: 6px auto 18px;
   text-align: center;
+  pointer-events: none;
+}
+
+@media (min-width: 1000px) {
+  .twin-caption {
+    margin-top: -6%;
+  }
 }
 
 @container (max-width: 480px) {

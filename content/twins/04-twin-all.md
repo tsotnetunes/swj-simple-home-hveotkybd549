@@ -78,7 +78,7 @@ Create a *digital twin* of your music business.
 One living model of your students, leads, support and revenue. See it, ask it, and let it do the busywork.
 
 <!-- copy:hero.question -->
-What would you look at first?
+Pick a part of your business
 
 <!-- copy:answer.1.label -->
 Leads

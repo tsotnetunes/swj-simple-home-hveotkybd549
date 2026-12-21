@@ -118,7 +118,8 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
     agent for each thing that leaves a piece of work at it; then, seen facing the glass,
     a draft that leaves the twin, waits at a gate, is approved and goes through to the
     tools behind it, with only the thing in view named.
-  Each step has a sentence under the model (`twin.step_1` to `twin.step_3`, and the same
+  Each step has a sentence right under its model, as the model's caption, above the
+  model's switch (`twin.step_1` to `twin.step_3`, and the same
   for `ask.` and `work.`) and may write a few words on the model itself
   (`twin.step_2.words`, a list; the check script knows how many each step needs). On a
   phone the stack names only the tool of the thing in view. The labels on the model still

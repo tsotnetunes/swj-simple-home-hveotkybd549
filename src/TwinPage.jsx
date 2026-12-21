@@ -70,8 +70,9 @@ function stepsOf(prefix) {
   }
 }
 
-/** The sentence for the step in sight, with its place among the steps. Each sentence is
- *  on the page at once (Swap), so a longer one never moves what is under it. */
+/** The sentence for the step in sight, with its place among the steps. It sits right under
+ *  its model. Each sentence is on the page at once (Swap), so a longer one never moves what
+ *  is under it. */
 function StepText({ texts, view, className }) {
   if (!texts.length) return null
   return (
@@ -88,9 +89,9 @@ function StepText({ texts, view, className }) {
   )
 }
 
-/** What the twin does: "ask it" and "let it work", each with its own model and, under the
- *  model, its own switch: a card shows the thing picked on that card and no other. A click
- *  on a model moves it to its next step, and the line under the card says what it now shows. */
+/** What the twin does: "ask it" and "let it work", each with its own model. Right under a
+ *  model is the sentence for the step it shows (a click on the model goes to the next), then
+ *  its own switch: a card shows the thing picked on that card and no other. */
 function Jobs({ theme, picks, pick, steps, turn, turned }) {
   const labels = ANSWERS.map((n) => t(`answer.${n}.label`))
   return (
@@ -114,6 +115,9 @@ function Jobs({ theme, picks, pick, steps, turn, turned }) {
               onPick={(index) => pick(job, String(index + 1), 'model')}
               description={t(`${job}.picture`)}
             />
+            <div aria-live="polite">
+              <StepText texts={steps[job].texts} view={steps[job].view} className="job-line" />
+            </div>
             <ThingSwitch marks label={`${t(`${job}.title`)}: ${t('jobs.pick')}`} size="sm" value={picks[job]} onChange={(value) => pick(job, value)} />
             <p className="eyebrow">{t(`${job}.title`)}</p>
             <Swap keys={ANSWERS.map(String)} current={picks[job]} itemClass="job-copy" moved>
@@ -124,9 +128,6 @@ function Jobs({ theme, picks, pick, steps, turn, turned }) {
                 </>
               )}
             </Swap>
-            <div aria-live="polite">
-              <StepText texts={steps[job].texts} view={steps[job].view} className="job-line" />
-            </div>
           </article>
         ))}
       </div>
@@ -211,13 +212,14 @@ export default function TwinPage() {
                 onPick={(index) => pick('twin', String(index + 1), 'model')}
                 description={t('twin.picture')}
               />
+              {/* what the model shows now, right under it: the two read as one thing */}
+              <div aria-live="polite">
+                <StepText texts={steps.twin.texts} view={steps.twin.view} className="twin-caption" />
+              </div>
               <p className="hero-question" id="hero-question">
                 {t('hero.question')}
               </p>
               <ThingSwitch className="hero-tabs" marks={has('jobs.pick')} label={t('hero.question')} size={tabSize} value={answer} onChange={(value) => pick('twin', value)} />
-              <div aria-live="polite">
-                <StepText texts={steps.twin.texts} view={steps.twin.view} className="twin-caption" />
-              </div>
             </div>
 
             <div className="twin-ask">
