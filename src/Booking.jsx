@@ -51,6 +51,39 @@ function watchCalendar(calendar) {
   })
 }
 
+// Cal.com draws the calendar in a frame and makes the frame as tall as the calendar, so the
+// frame never needs to scroll. Yet where scrollbars are always drawn (Windows, or a Mac with
+// a mouse) the frame shows one of its own down its right side, white on a dark page. Two
+// things take it away:
+// - the frame is told not to scroll (`scrolling="no"`), as soon as Cal.com adds it;
+// - where a browser draws the bar all the same, the frame says how much narrower its page
+//   is than the frame (its first size message): the frame is made wider by exactly that,
+//   and the part with the bar is cut off by the box around it (see .calendar-frame).
+function hideFrameScrollbar(calendar) {
+  const still = () => {
+    for (const frame of calendar.querySelectorAll('iframe')) {
+      if (frame.getAttribute('scrolling') !== 'no') frame.setAttribute('scrolling', 'no')
+    }
+  }
+  still()
+  new MutationObserver(still).observe(calendar, { childList: true, subtree: true })
+  window.addEventListener('message', (event) => {
+    const size = event.data
+    if (!size || size.originator !== 'CAL' || size.type !== '__dimensionChanged' || !size.data?.isFirstTime) return
+    let host = ''
+    try {
+      host = new URL(event.origin).hostname
+    } catch (error) {
+      return
+    }
+    if (host !== 'cal.com' && !host.endsWith('.cal.com')) return
+    const frame = calendar.querySelector('iframe')
+    const bar = frame ? frame.clientWidth - Number(size.data.iframeWidth) : 0
+    // a scrollbar is a few pixels wide; anything else is not one
+    calendar.style.setProperty('--frame-bar', bar > 0 && bar <= 24 ? `${bar}px` : '0px')
+  })
+}
+
 // The calendar is the heaviest thing on the page and sits at the bottom of it, so it does
 // not start with the page. It starts at the first of: the calendar comes within two screens
 // of the window; the visitor points at, touches or tabs to a booking button; the address
@@ -93,6 +126,7 @@ export function Booking({ theme, fallbackLabel }) {
     if (started) return
     started = true
     const calendar = document.getElementById('my-cal-inline-30min')
+    hideFrameScrollbar(calendar)
     startWhenWanted(calendar, () => {
       startCalendar(look.current)
       watchCalendar(calendar)

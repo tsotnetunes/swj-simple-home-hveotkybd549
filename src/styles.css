@@ -662,6 +662,14 @@
 
 .calendar-frame {
   min-height: 620px;
+  /* cuts off the frame's own scrollbar, where a browser draws one (src/Booking.jsx) */
+  overflow: hidden;
+}
+
+.calendar-frame iframe {
+  flex: none;
+  width: calc(100% + var(--frame-bar, 0px)) !important;
+  max-width: none;
 }
 
 .calendar-fallback {
