@@ -1587,6 +1587,26 @@
   }
 }
 
+/* On a phone the first screen holds the heading, the model, its caption and its switch:
+   less air above the heading and between the parts, so the switch is not pushed off it. */
+@media (max-width: 719px) {
+  .twin-hero {
+    padding-top: calc(72px + 28px);
+  }
+
+  .twin-hero-inner {
+    row-gap: 8px;
+  }
+
+  .twin-hero .twin-ask {
+    margin-top: 12px;
+  }
+
+  .twin-caption {
+    margin-bottom: 10px;
+  }
+}
+
 @container (max-width: 480px) {
   .twin-word {
     font-size: 10.5px;
