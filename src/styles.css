@@ -921,8 +921,10 @@
 }
 
 .twin-hero h1 {
-  max-width: 12.5ch;
-  font-size: clamp(2.5rem, 5.4vw, 4.2rem);
+  /* in em, not ch: a "0" is much narrower in the fonts of Windows and Android, and there the
+     headline broke onto a fourth line */
+  max-width: 8.6em;
+  font-size: clamp(2.5rem, 5.4vw, 4rem);
 }
 
 /* a starred word in a twin page's heading is coral, not italic */
@@ -1103,10 +1105,16 @@
   }
 }
 
-/* side by side: the words in one column, the model in the other */
+/* Side by side: the words in one column, the model in the other. A laptop's window is short
+   (650 to 730 px on most Windows laptops), so the air above, the headline and the model give
+   way to its height: the model's sentence and its switch are on the first screen there too. */
 @media (min-width: 980px) {
   .twin-hero {
-    padding-top: calc(72px + 40px);
+    padding-top: calc(72px + clamp(16px, 10svh - 50px, 40px));
+  }
+
+  .twin-hero h1 {
+    font-size: clamp(2.5rem, min(5.4vw, 7.8svh), 4rem);
   }
 
   .layout-split .twin-hero-inner {
@@ -1139,6 +1147,18 @@
   .layout-split .twin-stage,
   .layout-reverse .twin-stage {
     aspect-ratio: 1 / 1;
+    max-height: max(340px, calc(100svh - 254px));
+  }
+}
+
+@media (min-width: 980px) and (max-height: 860px) {
+  .twin-hero-inner {
+    row-gap: 0;
+  }
+
+  .layout-split .twin-figure,
+  .layout-reverse .twin-figure {
+    align-self: start;
   }
 }
 
@@ -1601,6 +1621,13 @@
 @media (min-width: 1000px) {
   .twin-caption {
     margin-top: -6%;
+  }
+}
+
+/* on a short window the model fills its frame, so its sentence keeps clear of it */
+@media (min-width: 980px) and (max-height: 860px) {
+  .twin-caption {
+    margin-top: -14px;
   }
 }
 
