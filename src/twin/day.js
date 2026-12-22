@@ -104,7 +104,13 @@ export function buildDay(world, m, palette, p, kit, data) {
     ...Array.from({ length: early }, (_, i) => ((i + 0.6) / early) * NINE),
     ...Array.from({ length: total - early }, (_, i) => NINE + ((i + 0.7) / (total - early)) * (DAY - NINE)),
   ]
-  const pegs = new InstancedMesh(new BoxGeometry(0.1, 0.24, 0.1).translate(0, 0.12, 0), new MeshLambertMaterial({ color: 0xffffff }), hours.length)
+  // Each peg gives off some light in its own colour. In the night the light comes from behind,
+  // and without this they turned their dark side to the camera: a ring of black specks.
+  const skin = new MeshLambertMaterial({ color: 0xffffff })
+  skin.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.46;')
+  }
+  const pegs = new InstancedMesh(new BoxGeometry(0.1, 0.24, 0.1).translate(0, 0.12, 0), skin, hours.length)
   pegs.castShadow = true
   pegs.frustumCulled = false
   pegs.setColorAt(0, new Color())
@@ -214,7 +220,9 @@ export function buildDay(world, m, palette, p, kit, data) {
     ...Array.from({ length: 8 }, (_, i) => placeOf(i * 3, FACE, 0, new Vector3())),
     new Vector3(team.position.x + 0.5, 0, team.position.z + 0.4),
   ]
-  const white = new Color()
+  const byDay = new Color() // a peg that waits: a shade darker than the white face by day
+  const byNight = new Color() // and paler than the blue one in the night
+  const waits = new Color()
   const done = new Color()
   const tone = new Color()
   let painted = null // the theme the band was last coloured for
@@ -255,8 +263,9 @@ export function buildDay(world, m, palette, p, kit, data) {
         const wants = still ? Number(i <= index) : kit.stage(now, mark - 0.35, mark - 0.02)
         standing[i] = still ? wants : lerp(standing[i], wants, 1 - Math.exp(-dt * 10))
         const up = kit.settle(standing[i], 1.4)
-        focus[i].sheet.scale.set(Math.max(0.001, up), Math.max(0.001, up), Math.max(0.001, up))
-        focus[i].sheet.visible = up > 0.01
+        // (it goes before it is a speck: nothing on the clock may look like a crumb)
+        focus[i].sheet.visible = up > 0.2
+        focus[i].sheet.scale.setScalar(Math.max(0.2, up))
         focus[i].sheet.rotation.x = -0.52 + (still ? 0 : sprung[i].step(dt) * 0.09)
       })
       if (!still && was < goal && hour >= goal - 0.02 && was < goal - 0.02) {
@@ -268,6 +277,7 @@ export function buildDay(world, m, palette, p, kit, data) {
       const jump = still ? 0 : hello.step(dt)
       team.position.y = Math.max(0, jump) * 0.12
 
+      waits.copy(byDay).lerp(byNight, night(now))
       hours.forEach((mark, i) => {
         const on = kit.stage(now, mark - 0.12, mark)
         const flash = still ? 0 : Math.max(0, 1 - Math.abs(now - mark) * 2.4)
@@ -275,7 +285,7 @@ export function buildDay(world, m, palette, p, kit, data) {
         placeOf(mark, 3.02, THICK, at)
         matrix.makeRotationY(-angleOf(mark)).scale(size).setPosition(at)
         pegs.setMatrixAt(i, matrix)
-        pegs.setColorAt(i, tone.copy(white).lerp(done, on))
+        pegs.setColorAt(i, tone.copy(waits).lerp(done, on))
       })
       pegs.instanceMatrix.needsUpdate = true
       pegs.instanceColor.needsUpdate = true
@@ -294,7 +304,8 @@ export function buildDay(world, m, palette, p, kit, data) {
       sun.color.set(0xffffff).lerp(tone.set(0xc4ceff), dim * 0.7)
     },
     paint(amount, colors) {
-      white.set(colors.dark ? 0xc3c6d3 : 0xd8dae4)
+      byDay.set(colors.dark ? 0xc6c9d6 : 0xbec2d2)
+      byNight.set(colors.dark ? 0xdfe1ec : 0xdcdee8)
       done.set(colors.accent)
       focus.forEach((f, i) => {
         const a = amount[i]

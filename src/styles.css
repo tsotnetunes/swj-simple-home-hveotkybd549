@@ -1464,7 +1464,7 @@
   margin: 0;
   color: var(--color-label-2);
   font-size: 0.95rem;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .step-count {
