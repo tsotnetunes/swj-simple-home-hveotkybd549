@@ -4,6 +4,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  Color,
   InstancedMesh,
   Line,
   LineBasicMaterial,
@@ -180,23 +181,33 @@ const UP = new Vector3(0, 1, 0)
 const TAILS = 2
 const TAIL = 0.045 // how far behind the head each piece of the tail is, in life
 
+/** How strong a dot is, from how much it belongs to the thing in view (`loud`, 0 to 1): 0 is
+ *  a bead, 1 the full dot. Between the two it changes size and colour, never kind. */
+const strength = (loud) => stage(loud, 0.4, 0.6)
+
 /**
- * Every moving dot of one model, drawn as two batches: the coral dots of the thing in view
- * (each with a short tail and a soft glow) and the small quiet dots of everything else.
+ * Every moving dot of one model. The dots of the thing in view are coral, with a short tail
+ * and a soft glow. The dots of everything else are beads: small, round, pale, one plain
+ * colour, exactly on their line, all at an even size. A dot is one ball at every moment,
+ * whatever its strength: a dark ball inside a red glow, longer than it is wide and
+ * wandering off its line, is what an insect looks like.
  * A stream of dots runs along a Route: a dot is born at the start, picks up speed, slows
  * down, and is taken in at the end. It never jumps back; the next one is born instead.
  */
 export class Flow {
-  constructor(world, { accent, quiet }, capacity = 40) {
-    const ball = new SphereGeometry(1, 14, 10)
-    this.loud = new InstancedMesh(ball, new MeshBasicMaterial({ color: accent }), capacity * (1 + TAILS))
-    this.soft = new InstancedMesh(ball, new MeshBasicMaterial({ color: quiet }), capacity)
+  constructor(world, { accent, bead }, capacity = 40) {
+    const ball = new SphereGeometry(1, 20, 14)
+    this.balls = new InstancedMesh(ball, new MeshBasicMaterial({ color: 0xffffff }), capacity * (2 + TAILS))
     this.glow = new InstancedMesh(ball, new MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.17, depthWrite: false }), capacity)
-    for (const mesh of [this.loud, this.soft, this.glow]) {
+    for (const mesh of [this.balls, this.glow]) {
       mesh.frustumCulled = false
       mesh.count = 0
       world.add(mesh)
     }
+    this.accent = new Color(accent)
+    this.bead = new Color(bead)
+    this.tint = new Color()
+    this.balls.setColorAt(0, this.accent) // makes the list of colours
     this.streams = []
     this.matrix = new Matrix4()
     this.turn = new Quaternion()
@@ -209,10 +220,10 @@ export class Flow {
     /** The furthest any full-size dot has gone between two frames, as a part of its path: a check that no dot jumps. */
     this.leap = 0
   }
-  setColors(accent, quiet) {
-    this.loud.material.color.set(accent)
+  setColors(accent, bead) {
+    this.accent.set(accent)
+    this.bead.set(bead)
     this.glow.material.color.set(accent)
-    this.soft.material.color.set(quiet)
   }
   /**
    * Dots along `route`. `count` of them share a round of `period` seconds, each spending
@@ -223,9 +234,12 @@ export class Flow {
    */
   stream(route, { count = 2, period = 3, travel = 0.6, size = 0.085, seed = 1, wander = 0.07, back = false, from = 0, to = 1, pass = 0.5, loud, on, show, onLeave, onPass, onArrive } = {}) {
     const random = rng(seed * 7919 + 13)
+    // the dots of one stream keep the same pace and an even distance, so two never bunch up
+    const pace = 0.86 + random() * 0.32
+    const start = random()
     const dots = Array.from({ length: count }, (_, k) => ({
-      phase: (k + 0.15 + random() * 0.7) / count,
-      pace: 0.82 + random() * 0.4,
+      phase: (start + (k + random() * 0.16) / count) % 1,
+      pace,
       big: 0.82 + random() * 0.36,
       key: random() * 100,
       was: -1,
@@ -240,32 +254,29 @@ export class Flow {
   }
   begin(time) {
     this.time = time
-    this.loud.count = 0
-    this.soft.count = 0
+    this.balls.count = 0
     this.glow.count = 0
+  }
+  /** Adds one ball to the frame, its matrix already in `this.matrix`. */
+  add(color) {
+    if (this.balls.count >= this.balls.instanceMatrix.count) return
+    this.balls.setMatrixAt(this.balls.count, this.matrix)
+    this.balls.setColorAt(this.balls.count, color)
+    this.balls.count += 1
   }
   /** One plain dot at a point (for something that moves in its own way). */
   dot(point, size, loud = 1, stretch = 0, along = null) {
+    const strong = strength(loud)
     this.turn.identity()
     if (along && stretch > 0.01) this.turn.setFromUnitVectors(UP, along)
-    if (loud > 0.02) {
-      if (this.loud.count < this.loud.instanceMatrix.count) {
-        this.matrix.compose(point, this.turn, this.size.set(size * loud, size * loud * (1 + stretch), size * loud))
-        this.loud.setMatrixAt(this.loud.count, this.matrix)
-        this.loud.count += 1
-      }
-      if (this.glow.count < this.glow.instanceMatrix.count) {
-        const halo = size * loud * 2.5
-        this.matrix.compose(point, this.turn, this.size.set(halo, halo * (1 + stretch * 0.6), halo))
-        this.glow.setMatrixAt(this.glow.count, this.matrix)
-        this.glow.count += 1
-      }
-    }
-    if (loud < 0.98 && this.soft.count < this.soft.instanceMatrix.count) {
-      const small = size * 0.62 * (1 - loud)
-      this.matrix.compose(point, this.turn, this.size.set(small, small * (1 + stretch), small))
-      this.soft.setMatrixAt(this.soft.count, this.matrix)
-      this.soft.count += 1
+    const r = size * (0.62 * (1 - strong) + loud * strong)
+    this.matrix.compose(point, this.turn, this.size.set(r, r * (1 + stretch), r))
+    this.add(this.tint.copy(this.bead).lerp(this.accent, strong))
+    if (strong > 0.02 && this.glow.count < this.glow.instanceMatrix.count) {
+      const halo = size * loud * strong * 2.5
+      this.matrix.compose(point, this.turn, this.size.set(halo, halo * (1 + stretch * 0.6), halo))
+      this.glow.setMatrixAt(this.glow.count, this.matrix)
+      this.glow.count += 1
     }
   }
   /** One dot of a journey along `route`, `life` of the way through it (0 to 1). */
@@ -284,26 +295,25 @@ export class Flow {
     const speed = this.aim.length() / (0.02 * Math.max(route.total * Math.abs(to - from), 1e-6))
     if (speed > 1e-6) this.aim.normalize()
     else this.aim.copy(UP)
-    // a small wander off the line, none at either end
+    // a small wander off the line, none at either end, and none for a bead
+    const strong = strength(loud)
     this.side.crossVectors(this.aim, UP)
     if (this.side.lengthSq() < 1e-6) this.side.set(1, 0, 0)
     this.side.normalize()
-    const off = Math.sin(Math.PI * life) * wander
+    const off = Math.sin(Math.PI * life) * wander * strong
     this.here.addScaledVector(this.side, drift(this.time * 0.9, key) * off)
     this.here.y += drift(this.time * 0.7, key + 31) * off * 0.5
-    const stretch = Math.min(0.9, speed * 0.38)
+    const stretch = Math.min(0.9, speed * 0.38) * strong
     this.dot(this.here, size * grown(life), loud, stretch, this.aim)
-    if (loud <= 0.02) return
+    if (strong <= 0.02) return
     for (let n = 1; n <= TAILS; n += 1) {
       const behind = life - TAIL * n
       if (behind <= 0) break
       route.at(place(behind), this.next)
-      this.next.addScaledVector(this.side, drift(this.time * 0.9, key) * Math.sin(Math.PI * behind) * wander)
-      if (this.loud.count >= this.loud.instanceMatrix.count) break
-      const small = size * loud * grown(behind) * (n === 1 ? 0.66 : 0.4)
+      this.next.addScaledVector(this.side, drift(this.time * 0.9, key) * Math.sin(Math.PI * behind) * wander * strong)
+      const small = size * loud * strong * grown(behind) * (n === 1 ? 0.66 : 0.4)
       this.matrix.compose(this.next, this.turn.identity(), this.size.set(small, small, small))
-      this.loud.setMatrixAt(this.loud.count, this.matrix)
-      this.loud.count += 1
+      this.add(this.accent)
     }
   }
   /** Every stream moves on to `time`; `still` draws them where they stand, with no events. */
@@ -333,7 +343,9 @@ export class Flow {
           return
         }
         const life = now / s.travel
-        this.ride(s.route, life, { size: s.size * dot.big * show, loud, key: dot.key, wander: s.wander, back: s.back, from: s.from, to: s.to })
+        // (beads are all one size; the dots of the thing in view each have their own)
+        const own = 1 + (dot.big - 1) * strength(loud)
+        this.ride(s.route, life, { size: s.size * own * show, loud, key: dot.key, wander: s.wander, back: s.back, from: s.from, to: s.to })
         // (while it is full size, how far did it go since the last frame?)
         if (show > 0.99 && dot.life > 0.2 && life < 0.8 && life > dot.life) this.leap = Math.max(this.leap, this.here.distanceTo(dot.spot) / (s.route.total || 1))
         dot.life = life
@@ -342,8 +354,8 @@ export class Flow {
     }
   }
   end() {
-    this.loud.instanceMatrix.needsUpdate = true
-    this.soft.instanceMatrix.needsUpdate = true
+    this.balls.instanceMatrix.needsUpdate = true
+    this.balls.instanceColor.needsUpdate = true
     this.glow.instanceMatrix.needsUpdate = true
   }
 }

@@ -84,11 +84,15 @@ for (const entry of live.pages) {
   for (const [, image] of bundle.matchAll(/assets\/((?:logos\/)?[a-z0-9-]+\.(?:webp|jpg|png|svg))/g)) {
     if (!existsSync(join(folder, 'assets', image))) fail(`assets/${image} is not beside the page.`)
   }
-  for (const name of ['', '-ask', '-work']) {
+  // the picture of every 3D model on the page
+  const models = page?.folder === 'h' ? [''] : page?.folder === 't' ? ['', ...(page.copy['jobs.pick'] ? ['-ask', '-work'] : []), ...(page.copy['works.heading'] ? ['-day'] : [])] : []
+  for (const name of models) {
     for (const theme of ['light', 'dark']) {
-      if (page?.folder === 't' && page.copy['jobs.pick'] && !existsSync(join(folder, `twins/${slug}${name}-${theme}.webp`))) fail(`twins/${slug}${name}-${theme}.webp is missing.`)
+      if (!existsSync(join(folder, `twins/${slug}${name}-${theme}.webp`))) fail(`twins/${slug}${name}-${theme}.webp is missing.`)
     }
   }
+  // the second brain page is replaced by /digital-twin/: no live page links to it
+  if (html.includes('/secondbrain') || bundle.includes('/secondbrain')) fail('the page still links to /secondbrain.')
   done.push(`${entry.name} (${slug}) at ${address}`)
 }
 

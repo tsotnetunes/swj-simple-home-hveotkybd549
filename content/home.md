@@ -197,9 +197,6 @@ A preview for John and Tsotne, not the live site.
 <!-- copy:footer.versions -->
 Compare all pages
 
-<!-- copy:footer.secondbrain_link -->
-What is a second brain?
-
 <!-- copy:footer.john_link -->
 John on LinkedIn
 
@@ -212,22 +209,25 @@ Tsotne on LinkedIn
 ## The compare page (/versions/)
 
 <!-- copy:versions.title -->
-Twenty-four focused pages | Systems with Judgment
+Twenty-five focused pages | Systems with Judgment
 
 <!-- copy:versions.description -->
-The control, ten product versions, ten industry pages and four digital twin pages of the Systems with Judgment homepage, side by side.
+The homepage, the control, ten product versions, ten industry pages and four digital twin pages of Systems with Judgment, side by side.
 
 <!-- copy:versions.heading -->
-One page, twenty-four ways to focus it.
+One page, twenty-five ways to focus it.
 
 <!-- copy:versions.sub -->
-Ten sell one product. Ten speak to one industry. Four sell a digital twin of the business. Open any of them, then score them together.
+One speaks to any small business. Ten sell one product. Ten speak to one industry. Four sell a digital twin of the business. Open any of them, then score them together.
 
 <!-- copy:versions.for -->
 For
 
 <!-- copy:versions.open -->
 Open this page
+
+<!-- copy:versions.group_home -->
+The homepage
 
 <!-- copy:versions.group_product -->
 By product

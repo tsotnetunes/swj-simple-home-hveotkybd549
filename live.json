@@ -1,19 +1,22 @@
 {
   "siteUrl": "https://systemswithjudgment.com",
+  "bookingUrl": "https://cal.com/john-von-seggern-czdmwr/30min",
   "pages": [
     {
       "name": "home",
-      "page": "twins/04-twin-all.md",
-      "path": "/"
+      "page": "homepage/01-small-business.md",
+      "path": "/",
+      "shareImage": "/assets/og-home-2.png",
+      "shareImageAlt": "Systems with Judgment. Hand your busywork to AI. Keep the final say. It writes the replies, sends the reminders and chases the invoices, inside the apps you already use. A 3D model shows a small shop with its messages, bookings, invoices and marketing, the AI over the roof and the owner by the door."
     },
     {
       "name": "digital-twin",
       "page": "twins/04-twin-all.md",
-      "path": "/digital-twin/"
+      "path": "/digital-twin/",
+      "shareImage": "/assets/og-home-1.png",
+      "shareImageAlt": "Systems with Judgment. Create a digital twin of your music business: see it, ask it, and let it do the busywork. A 3D model shows leads, students, tickets and cash as one platform."
     }
   ],
-  "shareImage": "/assets/og-home-1.png",
-  "shareImageAlt": "Systems with Judgment. Create a digital twin of your music business: see it, ask it, and let it do the busywork. A 3D model shows leads, students, tickets and cash as one platform.",
   "organization": {
     "name": "Systems with Judgment",
     "description": "AI automation for founders and small teams. We automate lead follow-up, reporting, support, and admin inside the tools you already use."

@@ -1,14 +1,17 @@
-# One-question homepage: the control, ten product versions, ten industry pages and four digital twin pages (preview)
+# The homepage, the digital twin page, and the pages tested beside them (preview)
 
-Test versions of the [systemswithjudgment.com](https://systemswithjudgment.com) homepage.
-Each asks visitors one question and answers it with the system we would build. The control
-speaks to any small team. The ten product versions each sell one product; the ten industry
-pages each speak to one kind of company and offer it four of those products. Glass controls
+The source of [systemswithjudgment.com](https://systemswithjudgment.com)'s homepage and of its
+`/digital-twin/` page, and the test versions they were chosen from. Each page asks visitors
+one question and answers it with the system we would build. The homepage speaks to the owner
+of any small business; the control, before it, to any small team. The ten product versions
+each sell one product; the ten industry pages each speak to one kind of company and offer it
+four of those products; the four digital twin pages sell a twin of the business. Glass controls
 by [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass), light and dark.
 
 | Page | Address |
 |---|---|
 | All pages, side by side | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/versions/ |
+| **The homepage** (live at `/`) | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/h/small-business/ |
 | 0. Control | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/ |
 | 1. Enrollment desk | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/v/enrollment-desk/ |
 | 2. AI tutor | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/v/ai-tutor/ |
@@ -39,7 +42,7 @@ by [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass), light and dar
 | 1. The model: "Create a digital twin of your music business." | Three stacked plates | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-model/ |
 | 2. Ask it: "A digital twin you can ask anything." | A core and four linked groups | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-ask/ |
 | 3. It works: "A digital twin that does the busywork." | The business and its outline twin | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-works/ |
-| 4. All three: twin 1's first screen, then "ask it" and "let it work" | The stack with named layers, then two more models of the same four things | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-all/ |
+| 4. All three: twin 1's first screen, then "ask it" and "let it work", then one real day, what is inside and the limits (live at `/digital-twin/`) | The stack with named layers, then two more models of the same four things, then a day as a clock face | https://tsotnetunes.github.io/swj-simple-home-hveotkybd549/t/twin-all/ |
 
 They are previews, not the live site: every page asks search engines not to index it
 (`noindex` in `index.html`, `Disallow: /` in `public/robots.txt`) and sends no analytics.
@@ -55,6 +58,9 @@ johnvon23/ai-services: a `<!-- copy:key -->` marker, then the text, then a blank
   only the keys it changes: its headline, its question and four answers, its free offer, its proof.
 - [`content/industries/`](content/industries) has one file per industry page, in the same
   form, plus `hero.tools`: the line about the tools that industry works in.
+- [`content/homepage/`](content/homepage) has the homepage: its words, its model, its four
+  examples.
+- [`content/twins/`](content/twins) has one file per digital twin page.
 - [`content/proof.md`](content/proof.md) is the list of results a page may show, each
   taken from the live site. A version names the ones it shows by id.
 
@@ -64,9 +70,32 @@ checks stop a publish that breaks a rule:
 - the live site's copy rules (no em dashes, no retired phrases, every booking button reads
   "Free 30-minute session");
 - a number on a version's page must already be in `proof.md` or `home.md`, so a new claim
-  is approved there first;
+  is approved there first (a time of day is not a claim, and neither is a number in one of
+  the homepage's four made-up examples, which the page labels "Example");
 - a version's four answer labels hold 24 letters in total at most, so they fit one row on
-  a phone.
+  a phone (36 on the homepage, where each word stands under its drawing).
+
+## The homepage
+
+`content/homepage/01-small-business.md` becomes `/h/small-business/`, and `/` on the live
+site. It is for an owner who has heard of AI and has no time for it: everyday words, the
+apps they already have, and what stays theirs. The rules for its words are at the top of
+the file. Its code is `src/HomePage.jsx` and `src/Taps.jsx`.
+
+- **The model** (`src/twin/shop.js`) is a small shop with the four jobs that fill an owner's
+  week: messages, bookings, invoices, marketing. The number on each label is what waits
+  there, like the unread count on a phone. Three steps: work piles up; the AI takes it up
+  and brings it back done, and the numbers go down; one finished piece comes to the owner,
+  waits for the OK, and goes out through its own app. What moves is paper, never a dot. The
+  model tells its story once by itself (`STORY` in `HomePage.jsx`) and rests on the last
+  step; a tap takes over at once. With "reduce motion" on it stays on the first step.
+- **An ordinary day** (`taps.*`, `src/Taps.jsx`) is four examples to try: what came in, what
+  the AI wrote, and the one tap that sends it. "Change it" shows a second draft. The card
+  holds every state at once (`Swap`), so it never changes height.
+- **The apps** are named in words, not shown as logos.
+- The logos of the companies the founders come from stand under the proof here, not under
+  the first screen: an owner outside music does not know them.
+- Near the end the page leads on to `/digital-twin/`.
 
 ## Digital twin pages
 
@@ -94,6 +123,16 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
 - The second set of models is `layers` (the stack, with its layers named by `twin.layers`
   and a coral trace from a tool, past its records, to the thing in view), `answers` and
   `handoff`. Twins 1 to 3 keep the first set, unchanged.
+- Twin 4 goes on after its models (`src/TwinWorks.jsx`; the `works.*`, `day.*`, `inside.*` and
+  `limits.*` keys, all of them or none). It takes the place of the live site's second brain
+  page, and says what that page says in the twin's own words: what a twin does that a chatbot
+  does not, one real day of ours, what it reads, holds and hands back, the three lists it
+  works from, how it behaves and what it cannot do. Every fact in it is on that page.
+- Its day is a fourth model (`src/twin/day.js`): the 24 hours as a clock face, midnight at the
+  top. The hand sweeps to the job in view; every job it has passed stands there as a sheet
+  with a tick; a peg round the edge for each of the day's jobs (`day.total`, `day.early`)
+  turns coral as it is done; the light and the shadows go round with the hand. The day runs
+  by itself while it is on the screen, until the visitor picks a job or pauses it.
 - `twin.scene` picks the model: `stack`, `graph` or `mirror`. `twin.layout` puts it beside
   the words (`split`), on the other side (`reverse`) or between the headline and the
   question (`center`).
@@ -127,13 +166,18 @@ coral. Under it, a section says what a twin is and what it is made of, in three 
 - A twin page has no small titles over its headings (the lines in capitals with a coral
   dot were removed in December 2026). The words `twin.eyebrow` and `twin.label` stay in the
   content files: the share card still shows `twin.eyebrow`.
+- **No dot may look like an insect.** The dots of the thing in view are coral with a glow and
+  a short tail. Every other dot is a bead: small, round, pale coral, one plain colour,
+  exactly on its line, all the same size (`Flow.dot` in `src/twin/motion.js`). Never a dark
+  ball inside a red glow. The records are rows of small pale cards, not black dots.
 - How it moves is in `src/twin/motion.js`: a dot is born at its source, gathers speed,
-  slows and is taken in at its target, and never jumps back; each has its own pace, size
-  and small wander; paths are curves; what sends a dot gives a little and what takes one
+  slows and is taken in at its target, and never jumps back; the dots of one stream keep one
+  pace and an even distance; paths are curves; what sends a dot gives a little and what takes one
   springs and ripples. A step change runs in sequence over 1.35 s: camera, shapes (a
   little too far and back), lines drawing on, words, then dots. The pointer turns the
   model with some weight. `leap()` on a scene reports the furthest a dot went in one
-  frame, for tests.
+  frame, for tests; `run(seconds)` stops the loop and moves the model on by hand
+  (`window.__twins['twin-all'].run(4)` in the console).
 - A model never leaves its frame. The camera goes first into a step that needs more room
   and last into one that needs less, and each model names the points that must stay in
   sight (`reach`): if a move would carry one out, the camera stands back just enough
@@ -172,8 +216,8 @@ what a visitor sees.
 ## Add, remove or reorder a page
 
 A page is one file: `content/versions/11-your-name.md` becomes version 11 at
-`/v/your-name/`, and `content/industries/11-your-name.md` becomes industry page 11 at
-`/i/your-name/`. Every page needs its own name. Copy an existing file, change its words, then run
+`/v/your-name/`, `content/industries/11-your-name.md` becomes industry page 11 at
+`/i/your-name/`, and `content/homepage/02-your-name.md` a second homepage at `/h/your-name/`. Every page needs its own name. Copy an existing file, change its words, then run
 `npm run build && npm run shots && npm run build` to make its picture for the compare page
 (see `scripts/shots.cjs`; it needs Playwright) and commit. Delete a file to remove its
 page. Every event a page sends carries its version's name, and the calendar passes a
@@ -198,10 +242,13 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 | `content/versions/*.md` | One file per version: only the words it changes |
 | `content/industries/*.md` | One file per industry page: only the words it changes |
 | `content/twins/*.md` | One file per digital twin page: its words, its 3D scene and its layout |
+| `content/homepage/*.md` | The homepage: its words, its 3D scene and its four examples |
 | `content/proof.md` | Every result a page may show, from the live site |
 | `src/App.jsx` | A version's page: the question and answer card, then the shared sections |
-| `src/TwinPage.jsx` | A digital twin page: the 3D model, the question, what a twin is made of |
-| `src/twin/` | The 3D models (`scene.js`, three.js), how they move (`motion.js`) and the stage that shows them (`TwinStage.jsx`) |
+| `src/HomePage.jsx`, `src/Taps.jsx` | The homepage, and its ordinary day in four examples |
+| `src/TwinPage.jsx`, `src/TwinWorks.jsx` | A digital twin page: the 3D model, the question, what a twin is made of; and its second half |
+| `src/twin/` | The 3D models (`scene.js`, `shop.js`, `day.js`, three.js), the pieces they share (`parts.js`), how they move (`motion.js`) and the stage that shows them (`TwinStage.jsx`) |
+| `src/marks.jsx`, `src/steps.jsx` | The small drawings; the sentence under a model for the step it is on |
 | `src/Swap.jsx` | Text that changes with a pick or a step, without moving the page (see "Nothing moves" below) |
 | `src/sections.jsx` | What every page shares: the logos under the first screen, steps, proof, questions, calendar, footer, the booking button |
 | `src/Versions.jsx` | The compare page, `/versions/` |
@@ -213,8 +260,8 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 | `src/analytics.js` | The live site's events (`book_session_click`, `calendar_viewed`, …) with the version's name, off until `posthogKey` is set |
 | `public/site-config.js` | The live site's `site-config.js` keys, plus `siteUrl` |
 | `public/shots/` | The compare page's pictures, made by `npm run shots` |
-| `public/twins/` | Each twin page's model as a picture, light and dark, made by `npm run shots` |
-| `public/assets/og-home-1.png` | The live homepage's share card, made by `npm run card` |
+| `public/twins/` | Each 3D model as a picture, light and dark, made by `npm run shots` |
+| `public/assets/og-home-2.png`, `og-home-1.png` | The share cards of the live homepage and of `/digital-twin/`, made by `npm run card` |
 | `src/components/liquid-glass/` | Liquid Glass UI at commit 476bd84, copied unchanged (MIT, its LICENSE inside) |
 | `scripts/check.mjs` | The checks; `scripts/liquid-glass.sha256` proves the kit's files are unchanged |
 | `public/licenses/liquid-glass-ui.txt` | The kit's MIT licence, published with the site's files |
@@ -226,7 +273,8 @@ npm run check     # the copy, structure, kit and build checks (after a build)
 GitHub Pages, from GitHub Actions (Settings → Pages → Source: GitHub Actions). Every push to
 `main` runs `npm ci`, `npm run build` and `npm run check`, then publishes `dist/`. The build
 makes the control at `index.html`, each version at `v/<name>/index.html`, each industry page
-at `i/<name>/index.html` and the compare page at `versions/index.html`; all of them load the same script and stylesheet. The build
+at `i/<name>/index.html`, each twin page at `t/<name>/index.html`, the homepage at
+`h/<name>/index.html` and the compare page at `versions/index.html`; all of them load the same script and stylesheet. The build
 uses relative paths, so the same files work at this address, in a folder of the live site,
 or at its root.
 
@@ -237,8 +285,8 @@ them:
 
 | Name | Address | Page |
 |---|---|---|
-| `home` | `/` | `twins/04-twin-all.md` (Twin 4), since December 2026 |
-| `digital-twin` | `/digital-twin/` | the same page, as a page of its own |
+| `home` | `/` | `homepage/01-small-business.md`, since December 22, 2026 |
+| `digital-twin` | `/digital-twin/` | `twins/04-twin-all.md` (Twin 4), which was the homepage for two days before |
 
 A copy of this repository sits in the live site's repository, johnvon23/ai-services, as
 `_home/` (GitHub Pages does not serve a folder whose name starts with `_`), and the built
@@ -262,13 +310,11 @@ Then commit and push `main`: the live site is that branch as committed.
 - **The two pages are placed apart.** `npm run place:live` places the homepage only.
   `/digital-twin/` stays exactly as it was committed until it is named:
   `npm run place:live -- digital-twin`. Its folder holds all it needs (its own `app/`,
-  `twins/` and `assets/`), so building and placing the homepage never changes it. The
-  homepage can therefore be worked on by itself: give it another page in `live.json`, or
-  change the shared code, and `/digital-twin/` keeps its look until someone places it again.
-  (Both are built from the same source: once the two should differ in their words, give the
-  homepage a content file of its own and name it in `live.json`.)
+  `twins/` and `assets/`), so building and placing the homepage never changes it. The two
+  share their code: after a change to it, `/digital-twin/` keeps its look until someone
+  places it again.
 - `npm run build:live` is `vite build --mode live`. In that mode a page has no Preview
-  label, its footer is the live site's (the second brain page and the founders), an address
+  label, its footer is the live site's (the founders), an address
   cannot ask for another page, and the other pages' words and the compare page are left
   out. Its `<head>` gets what the live site's pages have: the canonical address, the share
   card, the live site's icons, and the organisation, the founders and the page's questions
@@ -277,13 +323,14 @@ Then commit and push `main`: the live site is that branch as committed.
   icons or other pages, and replaces a folder only if it holds a page built here. The pages
   read the live site's `site-config.js`: it has no `siteUrl`, so their links to the rest of
   the site are relative.
-- The share card (the picture a link to these pages shows in a chat or a feed) is
-  `public/assets/og-home-1.png`, named in `live.json` as `shareImage` with its description
-  (`shareImageAlt`); a page in `live.json` can name its own. `npm run build && npm run card`
-  draws it again from the homepage's own headline and first model (it needs Playwright, as
-  `npm run shots` does). Platforms keep a card by its address, and `place:live` does not
-  overwrite an image: to change the card, name a new file in `live.json` (`og-home-2.png`),
-  run `npm run card`, then the commands above. The other pages of the live site keep their
+- The share card (the picture a link to a page shows in a chat or a feed) is named in
+  `live.json` as the page's `shareImage`, with its description (`shareImageAlt`):
+  `public/assets/og-home-2.png` for the homepage, `og-home-1.png` for `/digital-twin/`.
+  `npm run build && npm run card` draws the homepage's again from its own headline and
+  model, `npm run card -- digital-twin` the other's (it needs Playwright, as `npm run shots`
+  does). Platforms keep a card by its address, and `place:live` does not overwrite an image:
+  to change a card, name a new file in `live.json` (`og-home-3.png`), run `npm run card`,
+  then the commands above. The other pages of the live site keep their
   own card, `assets/og-image.png`.
 - To make another page the homepage, change the `page` of `home` in `live.json` and run the
   commands. To add an address, add an entry (`name`, `page`, `path` ending in `/`), place it

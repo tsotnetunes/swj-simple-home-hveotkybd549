@@ -34,6 +34,36 @@ One true number
 <!-- copy:result.truenumber.body -->
 for revenue, churn and the rest at Futureproof. Nobody re-derives a figure by hand.
 
+<!-- copy:result.nova3x.stat -->
+About 3x
+
+<!-- copy:result.nova3x.body -->
+as much done at Futureproof by a team of two, since Nova took on the recurring work.
+
+<!-- copy:result.novaday.stat -->
+30 before 9am
+
+<!-- copy:result.novaday.body -->
+of the 45 jobs Nova does every day at Futureproof.
+
+<!-- copy:result.novamemory.stat -->
+570+
+
+<!-- copy:result.novamemory.body -->
+memory entries and 30 operating rules, kept in files you can inspect.
+
+<!-- copy:result.novaskills.stat -->
+170+
+
+<!-- copy:result.novaskills.body -->
+named skills: 45 jobs run every day, the rest weekly or on request.
+
+<!-- copy:result.novabuild.stat -->
+4 to 6 weeks
+
+<!-- copy:result.novabuild.body -->
+to put the first ten jobs on a clock, inside a company’s own accounts.
+
 ## Icon Collective, Dubspot, Point Blank (John)
 
 <!-- copy:result.icon.stat -->

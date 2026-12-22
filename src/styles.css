@@ -14,6 +14,7 @@
   --color-separator-strong: rgba(0, 0, 0, 0.14);
   --color-accent: #ff5a48; /* SWJ coral */
   --color-accent-text: #b4321f; /* coral dark enough for small text */
+  --color-accent-large: #e8432f; /* and a little deeper, for large type on the grey page */
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 40px -22px rgba(0, 0, 0, 0.22);
   --radius-card: 28px;
   --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -39,6 +40,7 @@
   --color-separator: rgba(255, 255, 255, 0.075);
   --color-separator-strong: rgba(255, 255, 255, 0.14);
   --color-accent-text: #ff8a7c;
+  --color-accent-large: #ff5a48;
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 40px -22px rgba(0, 0, 0, 0.8);
   --field-base: #16151a;
   --field-a: rgba(255, 90, 72, 0.4);
@@ -74,7 +76,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-accent-large);
     outline-offset: 3px;
   }
 
@@ -87,6 +89,13 @@
 /* ---------- the page's own parts: unlayered on purpose. React puts the kit's own little
    stylesheet first in <head>, and it opens a `components` layer, so that layer ends up
    weaker than Tailwind's reset; unlayered rules win whatever the order ---------- */
+
+/* someone who moves with the keyboard always sees where they are: the rings that the kit
+   draws on its buttons and questions do not show here, so they get the page's own */
+:where(a, button):focus-visible {
+  outline: 2px solid var(--color-accent-large);
+  outline-offset: 3px;
+}
 
 .shell {
   width: min(1120px, calc(100% - 32px));
@@ -669,6 +678,7 @@
 
 .book-copy .note {
   font-size: 14px;
+  opacity: 1;
 }
 
 .calendar-panel {
@@ -917,9 +927,8 @@
 
 /* a starred word in a twin page's heading is coral, not italic */
 .twin-hero h1 em,
-.twin-parts .section-title em {
-  /* large type: the coral itself is dark enough here */
-  color: var(--color-accent);
+.section-title em {
+  color: var(--color-accent-large);
   font-style: normal;
 }
 
@@ -1077,6 +1086,20 @@
   .layout-split .twin-stage,
   .layout-reverse .twin-stage {
     aspect-ratio: 16 / 10;
+  }
+
+  /* one column, and the model in the middle of it: the words go to the middle too */
+  .layout-split .twin-intro,
+  .layout-split .twin-ask {
+    align-items: center;
+  }
+
+  .layout-split .twin-intro {
+    text-align: center;
+  }
+
+  .layout-split .hero-sub {
+    text-wrap: balance;
   }
 }
 
@@ -1611,5 +1634,1205 @@
   .twin-tap.is-new::after {
     animation: none;
     opacity: 0;
+  }
+}
+
+/* ---------- the homepage (/h/<slug>/): everyday jobs, four examples to try ---------- */
+
+/* one sentence of a heading: the next one starts a line of its own where both do not fit */
+.sentence {
+  display: inline-block;
+  text-wrap: balance;
+}
+
+/* a line under a section's title */
+.section-sub {
+  max-width: 36rem;
+  margin: -16px auto 32px;
+  color: var(--color-label-2);
+  font-size: clamp(1.05rem, 1.9vw, 1.2rem);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.section-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+/* four steps: two by two, then all in one row */
+@media (min-width: 640px) {
+  .steps.is-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1040px) {
+  .steps.is-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .steps.is-four .step {
+    padding: 24px;
+  }
+}
+
+/* the number on a label of the model: how much waits there, or a tick once nothing does */
+.twin-tag.has-count {
+  padding-right: 4px;
+}
+
+.twin-count {
+  display: inline-block;
+  min-width: 1.75em;
+  margin-left: 6px;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #0b0b0c;
+  font-size: 0.88em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.twin-tag.is-on .twin-count {
+  background: #16171b;
+  color: #ffffff;
+}
+
+.twin-count.is-clear {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  color: var(--color-accent-text);
+}
+
+.twin-tag.is-on .twin-count.is-clear {
+  background: rgb(0 0 0 / 0.14);
+  color: #16171b;
+}
+
+/* the switch with each drawing over its word, so that longer words fit a phone */
+.thing-switch.is-stacked .thing-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(440px, 100%);
+  border-radius: 24px;
+}
+
+.thing-switch.is-stacked .thing-pill {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: 24px;
+  clip-path: inset(var(--pill-top, 4px) var(--pill-right) var(--pill-bottom, 4px) var(--pill-left) round 20px);
+}
+
+.thing-switch.is-stacked .thing-option {
+  flex-direction: column;
+  gap: 5px;
+  height: 62px;
+  padding: 0 2px;
+  border-radius: 20px;
+  /* (a little smaller on a small phone, and with a wide font of the visitor's own) */
+  font-size: clamp(11.5px, 3.55cqi, 13.5px);
+}
+
+.thing-switch.is-stacked .thing-mark {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+/* the apps an answer works in */
+.answer-copy .answer-apps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 16px;
+  font-size: 14px;
+  opacity: 1;
+}
+
+.answer-apps span {
+  opacity: 0.75;
+}
+
+.answer-apps b {
+  padding: 2px 10px;
+  border: 1px solid var(--color-separator-strong);
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* the apps an owner already has */
+.apps-band {
+  position: relative;
+  margin-top: -20px;
+}
+
+.apps-title {
+  max-width: 30ch;
+  margin: 0 auto 20px;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.apps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.apps li {
+  padding: 6px 14px;
+  border: 1px solid var(--color-separator);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.apps-more {
+  margin: 16px 0 0;
+  color: var(--color-label-2);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* ---------- an ordinary day: four examples ---------- */
+
+.taps-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.moments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 2px 12px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  color: var(--color-label-2);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.moment b {
+  display: block;
+  color: var(--color-label);
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.moment.is-on {
+  border-color: var(--color-separator);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.moment-dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.06);
+  color: var(--color-label);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+[data-theme='dark'] .moment-dot {
+  background: rgb(255 255 255 / 0.09);
+}
+
+.moment.is-on .moment-dot {
+  background: var(--color-accent);
+  color: #0b0b0c;
+}
+
+.moment-dot.is-sent,
+.moment.is-on .moment-dot.is-sent {
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  color: var(--color-accent-text);
+}
+
+@media (hover: hover) {
+  .moment:not(.is-on):hover {
+    background: rgb(0 0 0 / 0.035);
+  }
+
+  [data-theme='dark'] .moment:not(.is-on):hover {
+    background: rgb(255 255 255 / 0.05);
+  }
+}
+
+.tap-card {
+  min-width: 0;
+  padding: 24px 28px 28px;
+}
+
+.tap-app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-separator);
+}
+
+.tap-app b {
+  font-weight: 650;
+}
+
+.tap-example {
+  padding: 1px 10px;
+  border: 1px solid var(--color-separator-strong);
+  border-radius: 999px;
+  color: var(--color-label-2);
+  font-size: 13px;
+}
+
+.tap-label {
+  margin: 18px 0 6px;
+  color: var(--color-label-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bubble {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 20px;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble.is-in {
+  border-top-left-radius: 6px;
+  background: rgb(0 0 0 / 0.05);
+}
+
+[data-theme='dark'] .bubble.is-in {
+  background: rgb(255 255 255 / 0.07);
+}
+
+.bubble.is-out {
+  border: 1.5px dashed color-mix(in srgb, var(--color-accent) 70%, transparent);
+  border-bottom-right-radius: 6px;
+  transition: background-color 240ms ease, border-color 240ms ease;
+}
+
+.bubble.is-out.is-sent {
+  border-style: solid;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.tap-foot {
+  margin-top: 18px;
+}
+
+.tap-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--color-separator-strong);
+  border-radius: 999px;
+  color: var(--color-label);
+  font-size: 16px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pill.is-ok {
+  padding: 0 30px;
+  border-color: transparent;
+  background: var(--color-accent);
+  color: #0b0b0c;
+}
+
+.pill .swap {
+  text-align: center;
+}
+
+.pill:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .pill:hover {
+    background: rgb(0 0 0 / 0.05);
+  }
+
+  [data-theme='dark'] .pill:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  .pill.is-ok:hover,
+  [data-theme='dark'] .pill.is-ok:hover {
+    background: color-mix(in srgb, var(--color-accent) 88%, #ffffff);
+  }
+}
+
+.tick {
+  flex: none;
+}
+
+.tap-done {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.tap-done .tick {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  color: var(--color-accent-text);
+}
+
+/* the card once the day is done */
+.taps-close {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  height: 100%;
+  text-align: center;
+}
+
+.taps-close .moment-dot {
+  width: 56px;
+  height: 56px;
+}
+
+.taps-close .tick {
+  width: 26px;
+  height: 26px;
+}
+
+.taps-close p {
+  max-width: 18ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.again {
+  padding: 6px 10px;
+  color: var(--color-label-2);
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-color: var(--color-separator-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.again:hover {
+  color: var(--color-label);
+}
+
+@media (min-width: 860px) {
+  .taps-grid {
+    grid-template-columns: 250px minmax(0, 600px);
+    align-items: start;
+    justify-content: center;
+    gap: 28px;
+  }
+
+  .moments {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .moment {
+    flex-direction: row;
+    gap: 14px;
+    padding: 14px 16px;
+    font-size: 15px;
+    text-align: left;
+  }
+
+  .moment b {
+    font-size: 17px;
+  }
+
+  .moment-dot {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tap-card {
+    padding: 18px 18px 20px;
+  }
+
+  .bubble {
+    padding: 12px 15px;
+  }
+}
+
+/* ---------- what AI does, and what stays with the owner ---------- */
+
+.keep {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 720px) {
+  .keep {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+.keep-side {
+  padding: 28px 32px 32px;
+}
+
+.keep-side h3 {
+  margin: 12px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.keep-side ul {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keep-side li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 1.05rem;
+  text-wrap: pretty;
+}
+
+.keep-side .tick {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  color: var(--color-label-2);
+}
+
+.keep-side.is-you {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+.keep-side.is-you .tick,
+.keep-side.is-you .who-mark {
+  color: var(--color-accent);
+}
+
+.keep-note {
+  max-width: 34rem;
+  margin: 24px auto 0;
+  color: var(--color-label-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- the way on to the digital twin page ---------- */
+
+.next-step {
+  display: grid;
+  gap: 8px 32px;
+  align-items: center;
+  overflow: hidden;
+  padding: 32px;
+  text-decoration: none;
+  transition: transform 160ms ease;
+}
+
+.next-step h2 {
+  max-width: 16ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.next-step p {
+  max-width: 32rem;
+  margin: 12px 0 0;
+  color: var(--color-label-2);
+  font-size: 1.05rem;
+}
+
+.next-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  color: var(--color-accent-text);
+  font-weight: 650;
+}
+
+.next-link svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms ease;
+}
+
+.next-step img {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  margin-inline: auto;
+}
+
+@media (hover: hover) {
+  .next-step:hover .next-link svg {
+    transform: translateX(4px);
+  }
+}
+
+@media (min-width: 760px) {
+  .next-step {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    padding: 24px 32px 24px 44px;
+  }
+}
+
+/* the logos under the proof, not under the first screen */
+.logo-band.is-low {
+  margin-top: 0;
+  padding-top: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moment,
+  .moment-dot,
+  .bubble.is-out,
+  .pill,
+  .next-step,
+  .next-link svg {
+    transition: none;
+  }
+
+  .pill:active {
+    transform: none;
+  }
+}
+
+/* ---------- the second half of the digital twin page (TwinWorks.jsx) ---------- */
+
+.section-title.is-wide {
+  max-width: 26ch;
+}
+
+/* what a twin does, each under what a chatbot does instead */
+.works {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .works {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+.work {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 30px 28px;
+}
+
+.work p {
+  margin: 8px 0 0;
+  color: var(--color-label-2);
+  font-size: 1.05rem;
+}
+
+.work .work-chat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.work-chat .cross {
+  flex: none;
+  opacity: 0.7;
+}
+
+.work h3 {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.work .work-proof {
+  margin-top: auto;
+  padding-top: 18px;
+  color: var(--color-label);
+  font-size: 15px;
+}
+
+.work-proof b {
+  color: var(--color-accent-text);
+  font-weight: 650;
+}
+
+/* one day: the clock face, and the day's jobs beside it */
+.day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 12px 20px 20px;
+}
+
+.day-model {
+  position: relative;
+  min-width: 0;
+}
+
+.day .twin-stage {
+  aspect-ratio: 5 / 4;
+}
+
+/* the hours round the edge lie over the shadow of the dial, so each has a ground */
+.day .twin-note {
+  padding: 0 6px;
+  border-radius: 999px;
+}
+
+.day .twin-note::after {
+  display: none;
+}
+
+.day-play {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0 auto 8px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--color-separator-strong);
+  border-radius: 999px;
+  color: var(--color-label);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.day-list {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-job {
+  display: grid;
+  grid-template-columns: 22px 74px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  color: var(--color-label-2);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day-job b {
+  color: var(--color-label);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.day-mark {
+  align-self: start;
+  margin-top: 2px;
+  color: var(--color-accent-text);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.day-job.is-done .day-mark,
+.day-job.is-on .day-mark {
+  opacity: 1;
+  transform: none;
+}
+
+.day-job.is-on {
+  background: var(--color-accent);
+  color: #16171b;
+}
+
+.day-job.is-on b,
+.day-job.is-on .day-mark {
+  color: #16171b;
+}
+
+/* what the week adds to the day */
+.day-week {
+  margin: 10px 12px 2px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-separator);
+  color: var(--color-label-2);
+  font-size: 15px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (hover: hover) {
+  .day-job:not(.is-on):hover {
+    background: rgb(0 0 0 / 0.04);
+    color: var(--color-label);
+  }
+
+  [data-theme='dark'] .day-job:not(.is-on):hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+}
+
+@media (max-width: 480px) {
+  .day {
+    padding: 8px 10px 14px;
+  }
+
+  .day-job {
+    grid-template-columns: 18px 68px minmax(0, 1fr);
+    padding: 9px 10px;
+  }
+}
+
+/* the times share one column, as wide as the widest of them in the font in use */
+@supports (grid-template-columns: subgrid) {
+  .day-list {
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+    column-gap: 8px;
+  }
+
+  .day-list li,
+  .day .day-job {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
+
+@media (min-width: 900px) {
+  .day {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    padding: 20px 28px 20px 16px;
+  }
+
+  .day-week {
+    grid-column: 1 / -1;
+    margin: 4px 0 0 12px;
+  }
+}
+
+/* what is inside: it reads, it holds, it hands back, and round again */
+.inside {
+  display: grid;
+  gap: 28px;
+}
+
+.inside .panel {
+  position: relative;
+  padding: 24px 26px 26px;
+}
+
+.inside h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.inside ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inside li {
+  padding: 6px 14px;
+  border: 1px solid var(--color-separator-strong);
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.inside dl {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 0;
+}
+
+.inside dl div {
+  padding-left: 16px;
+  border-left: 3px solid var(--color-accent);
+}
+
+.inside dt {
+  font-weight: 650;
+}
+
+.inside dd {
+  margin: 2px 0 0;
+  color: var(--color-label-2);
+  font-size: 15px;
+}
+
+/* the arrow from one panel to the next: down on a phone, across on a wide screen */
+.inside-reads::after,
+.inside-holds::after {
+  content: '';
+  position: absolute;
+  bottom: -21px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  border-right: 2px solid var(--color-accent);
+  border-bottom: 2px solid var(--color-accent);
+  transform: rotate(45deg);
+}
+
+.inside-loop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-width: 44rem;
+  margin: 0 auto;
+  font-size: 1.05rem;
+  text-wrap: pretty;
+}
+
+.inside-loop svg {
+  flex: none;
+  color: var(--color-accent);
+}
+
+@media (min-width: 900px) {
+  .inside {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 0.8fr);
+    align-items: center;
+    gap: 24px 36px;
+  }
+
+  .inside ul {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .inside-reads::after,
+  .inside-holds::after {
+    bottom: auto;
+    top: calc(50% - 6px);
+    left: auto;
+    right: -23px;
+    transform: rotate(-45deg);
+  }
+
+  .inside-loop {
+    grid-column: 1 / -1;
+  }
+}
+
+/* the three lists, how it behaves, what it can't do */
+.limits,
+.limits-more {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .limits {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .limits-more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.limit {
+  padding: 24px 26px 28px;
+}
+
+.limit-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.06);
+}
+
+[data-theme='dark'] .limit-mark {
+  background: rgb(255 255 255 / 0.09);
+}
+
+.limit-mark svg {
+  width: 20px;
+  height: 20px;
+}
+
+.limit-mark .who-mark {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.4;
+}
+
+.limit.is-2 {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+.limit.is-2 .limit-mark {
+  background: var(--color-accent);
+  color: #0b0b0c;
+}
+
+.limit h3,
+.limits-plain h3 {
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.limit ul,
+.limits-plain ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  color: var(--color-label-2);
+  list-style: none;
+}
+
+.limits-grow {
+  margin: 20px 0 32px;
+  color: var(--color-label-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.limits-plain {
+  padding: 24px 26px 28px;
+}
+
+.limits-plain h3 {
+  margin-top: 0;
+}
+
+.limits-plain li {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-separator);
+  text-wrap: pretty;
+}
+
+.limits-quote {
+  max-width: 40rem;
+  margin: 36px auto 0;
+  text-align: center;
+}
+
+.limits-quote blockquote {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.limits-quote figcaption {
+  margin-top: 12px;
+  color: var(--color-label-2);
+  font-size: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-job,
+  .day-mark {
+    transition: none;
+  }
+}
+
+/* ---------- on a phone: the same parts, closer together ---------- */
+
+@media (max-width: 719px) {
+  .section {
+    padding-top: 68px;
+  }
+
+  .section-title {
+    margin-bottom: 26px;
+  }
+
+  .section-sub {
+    margin: -12px auto 26px;
+  }
+
+  .faq {
+    margin-top: 60px;
+    padding: 68px 0;
+  }
+
+  /* a step's number stands beside its words, not over them */
+  .step:not(.twin-part) {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 22px 22px 24px 20px;
+  }
+
+  .step:not(.twin-part) > :not(.step-number) {
+    grid-column: 2;
+  }
+
+  .step:not(.twin-part) h3 {
+    margin-top: 2px;
+  }
+
+  /* and a list's mark beside its name, its items in one run */
+  .limit {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+    padding: 20px 22px 22px 20px;
+  }
+
+  .limit h3 {
+    margin: 0;
+  }
+
+  .limit ul {
+    display: block;
+    grid-column: 2;
+    margin-top: 2px;
+  }
+
+  .limit li {
+    display: inline;
+  }
+
+  .limit li:not(:last-child)::after {
+    content: '\a0· ';
+  }
+
+  .limits-grow {
+    margin-bottom: 26px;
+  }
+
+  .work,
+  .keep-side {
+    padding: 22px 22px 24px;
+  }
+}
+
+@media (min-width: 720px) and (max-width: 859px) {
+  .steps:not(.is-four) .step:not(.twin-part) {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 18px;
+  }
+
+  .steps:not(.is-four) .step:not(.twin-part) > :not(.step-number) {
+    grid-column: 2;
+  }
+
+  .steps:not(.is-four) .step:not(.twin-part) h3 {
+    margin-top: 2px;
   }
 }

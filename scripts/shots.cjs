@@ -1,15 +1,16 @@
 // Takes the site's pictures from the built pages:
 //   public/shots/   the first screen of every page on a phone, light and dark, for the
 //                   compare page (/versions/)
-//   public/twins/   each digital twin page's 3D model as a picture, light and dark: what
-//                   the page shows until the 3D code has loaded, and where 3D is missing
+//   public/twins/   each 3D model of the digital twin pages and of the homepage as a
+//                   picture, light and dark: what the page shows until the 3D code has
+//                   loaded, and where 3D is missing
 // Run it after a change to a headline, a question or a 3D scene, then build again and
 // commit the pictures:
 //
 //   npm run build && npm run shots && npm run build
 //
-// To retake one group only, name its folder: `npm run shots -- t` (v, i or t; "home" for
-// the control).
+// To retake one group only, name its folder: `npm run shots -- t` (v, i, t or h; "home" for
+// the control), or one page: `npm run shots -- twin-all`.
 //
 // It needs Playwright, which is not one of the page's own packages:
 //   npm install --no-save playwright && npx playwright install chromium
@@ -49,13 +50,14 @@ const server = createServer((request, response) => {
   await new Promise((resolve) => server.listen(0, resolve))
   const origin = `http://localhost:${server.address().port}`
   const slugsIn = (folder) => (existsSync(join(dist, folder)) ? readdirSync(join(dist, folder)) : [])
-  const twins = slugsIn('t')
   const only = process.argv.slice(2)
-  const wanted = (group) => !only.length || only.includes(group)
+  const wanted = (group, slug) => !only.length || only.includes(group) || only.includes(slug)
   const pages = [
     ...(wanted('home') ? [['home', '/']] : []),
-    ...['v', 'i', 't'].filter(wanted).flatMap((folder) => slugsIn(folder).map((slug) => [slug, `/${folder}/${slug}/`])),
+    ...['v', 'i', 't', 'h'].flatMap((folder) => slugsIn(folder).filter((slug) => wanted(folder, slug)).map((slug) => [slug, `/${folder}/${slug}/`])),
   ]
+  // the pages with 3D models
+  const modelled = pages.filter(([, path]) => /^\/[th]\//.test(path))
   // software WebGL, so the glass and the 3D models are drawn the same on any machine
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 
@@ -79,12 +81,12 @@ const server = createServer((request, response) => {
     return !!(stage && window.__twins && window.__twins[stage.dataset.twin])
   }
 
-  // 1. the posters: each twin model alone, with no background
+  // 1. the posters: each model alone, with no background
   for (const theme of ['light', 'dark']) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: 'reduce' })
-    for (const slug of wanted('t') ? twins : []) {
+    for (const [, path] of modelled) {
       const page = await context.newPage()
-      await page.goto(`${origin}/t/${slug}/`, { waitUntil: 'load' })
+      await page.goto(origin + path, { waitUntil: 'load' })
       await page.evaluate(allModelsLive)
       // each model on the page, alone, in the shape it asks for, 520 px on its short side
       const pictures = await page.evaluate(async () => {
@@ -113,7 +115,7 @@ const server = createServer((request, response) => {
     for (const [slug, path] of pages) {
       const page = await context.newPage()
       await page.goto(origin + path, { waitUntil: 'load' })
-      if (twins.includes(slug)) await page.waitForFunction(firstModelLive, null, { timeout: 90000 })
+      if (modelled.some(([name]) => name === slug)) await page.waitForFunction(firstModelLive, null, { timeout: 90000 })
       await page.waitForTimeout(1800) // the glass draws after the first paint
       await page.screenshot({ path: join(out, `${slug}-${theme}.jpg`), type: 'jpeg', quality: 78 })
       await page.close()

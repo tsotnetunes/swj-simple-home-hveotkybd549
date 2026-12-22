@@ -11,7 +11,7 @@ import {
 } from '@/components/liquid-glass/glass-accordion'
 import { track } from './analytics.js'
 import { Booking } from './Booking.jsx'
-import { FAQ, STEPS } from './content-keys.js'
+import { STEPS } from './content-keys.js'
 import { listOf } from './copy.js'
 import { file, has, rich, site, t } from './site.jsx'
 
@@ -71,16 +71,19 @@ export function BookButton({ placement, size = 'lg' }) {
   )
 }
 
-/** How it works: the session, the map, the pilot. */
-export function Steps() {
+/** How it works: the session, the map, the pilot; and a fourth step where a page has one. With
+ *  `cta` the booking button follows, for a long page. */
+export function Steps({ cta = false }) {
+  const steps = has('how.step_4.heading') ? [...STEPS, 'step_4'] : STEPS
   return (
     <section className="section" aria-labelledby="how-title">
       <div className="shell">
         <h2 className="section-title" id="how-title">
           {t('how.heading')}
         </h2>
-        <ol className="steps">
-          {STEPS.map((step, index) => (
+        {has('how.sub') && <p className="section-sub">{t('how.sub')}</p>}
+        <ol className={steps.length === 4 ? 'steps is-four' : 'steps'}>
+          {steps.map((step, index) => (
             <li className="panel step" key={step}>
               <span className="step-number" aria-hidden="true">
                 {index + 1}
@@ -91,6 +94,11 @@ export function Steps() {
             </li>
           ))}
         </ol>
+        {cta && (
+          <div className="section-cta">
+            <BookButton placement="steps" />
+          </div>
+        )}
       </div>
     </section>
   )
@@ -106,6 +114,7 @@ export function Proof() {
         <h2 className="section-title" id="proof-title">
           {t('proof.heading')}
         </h2>
+        {has('proof.sub') && <p className="section-sub">{t('proof.sub')}</p>}
         <div className="proof-grid">
           <div className="panel stat">
             <p className="stat-lead">
@@ -148,10 +157,10 @@ export function Proof() {
 }
 
 /** Where the founders come from: one quiet line and the logos, straight under the first
- *  screen, so a visitor meets them before the details. */
-export function Logos() {
+ *  screen, so a visitor meets them before the details; or `low`, under the proof. */
+export function Logos({ low = false }) {
   return (
-    <section className="logo-band" aria-label={t('proof.logos_label')}>
+    <section className={low ? 'logo-band is-low' : 'logo-band'} aria-label={t('proof.logos_label')}>
       <div className="shell">
         <p className="logos-label">{t('proof.logos_label')}</p>
         <ul className="logos">
@@ -166,8 +175,10 @@ export function Logos() {
   )
 }
 
-/** Questions before a call. */
+/** Questions before a call: as many as the page's words hold (faq.question_1, _2, ...). */
 export function Faq() {
+  const numbers = []
+  for (let n = 1; has(`faq.question_${n}`); n += 1) numbers.push(n)
   return (
     <section className="section faq" aria-labelledby="faq-title">
       <div className="shell narrow">
@@ -175,7 +186,7 @@ export function Faq() {
           {t('faq.heading')}
         </h2>
         <GlassAccordion variant="tiles" keepMounted>
-          {FAQ.map((n) => (
+          {numbers.map((n) => (
             <GlassAccordionItem value={`question-${n}`} key={n}>
               <GlassAccordionTrigger>{t(`faq.question_${n}`)}</GlassAccordionTrigger>
               <GlassAccordionContent>{t(`faq.answer_${n}`)}</GlassAccordionContent>
@@ -218,15 +229,14 @@ function Away({ href, children }) {
 }
 
 export function SiteFooter() {
-  // On the live site the footer is the live site's own: the second brain page and the two
-  // founders. A preview says that it is one, and links to the other pages under test.
+  // On the live site the footer names the two founders. A preview says that it is one, and
+  // links to the other pages under test.
   if (__LIVE__) {
     return (
       <footer className="site-footer">
         <div className="shell footer-row">
           <p>{t('footer.copyright')}</p>
           <p className="footer-links">
-            <a href={site('/secondbrain')}>{t('footer.secondbrain_link')}</a>
             <Away href="https://www.linkedin.com/in/johnvon/">{t('footer.john_link')}</Away>
             <Away href="https://www.linkedin.com/in/tsotnetunes/">{t('footer.tsotne_link')}</Away>
           </p>

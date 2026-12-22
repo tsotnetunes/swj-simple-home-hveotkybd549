@@ -9,6 +9,9 @@
 //   layers   the stack again, with its layers named and a trace from tool to record to thing
 //   answers  the top layer asked a question: the four things around the core
 //   handoff  the four things and their twins, with the work going back through the glass
+// Two more models have files of their own:
+//   day      one day of a twin as a clock face, with a sheet for every job done (day.js)
+//   shop     the homepage's: a small shop, its four everyday jobs, the AI and the owner (shop.js)
 // The page loads this file only on a twin page (TwinStage.jsx imports it on demand).
 import {
   BoxGeometry,
@@ -42,6 +45,9 @@ import {
   WebGLRenderer,
 } from 'three'
 import { Flow, Ripples, Route, Spring, drift, easeOut, inOut, outBack, rng, settle, stage } from './motion.js'
+import { ISO, bump, diamond, labelFor, lerp, movePoint, part, pieces, radians } from './parts.js'
+import { buildDay } from './day.js'
+import { buildShop } from './shop.js'
 
 /** Colours and light for each theme. The solids stay white in both: in dark mode they are
  *  white objects in a dark room, lit a little lower. */
@@ -52,7 +58,8 @@ const PALETTES = {
     edgeOpacity: 0.36,
     link: 0x23242a,
     linkOpacity: 0.26,
-    dot: 0x2a2b31,
+    dot: 0xc9ccd8, // a record that is not in view: pale, so a field of them stays quiet
+    bead: 0xffa79c, // a small moving dot of a thing that is not in view
     accent: 0xff5a48,
     accentEdge: 0xb4321f,
     shadow: 0.13,
@@ -67,12 +74,14 @@ const PALETTES = {
     pane: 0.14,
   },
   dark: {
+    dark: true,
     solid: 0xe9eaf0,
     edge: 0x101114,
     edgeOpacity: 0.42,
     link: 0x8b8e9b,
     linkOpacity: 0.75,
-    dot: 0x1b1c21,
+    dot: 0xb4b8c6,
+    bead: 0xffa79c,
     accent: 0xff5a48,
     accentEdge: 0xffb3a9,
     shadow: 0.55,
@@ -88,63 +97,10 @@ const PALETTES = {
   },
 }
 
-const LIFT = 0.2 // how far the part in view rises
 const SWAY = 0.11 // the model turns this far each way, in radians
-const ISO = (Math.atan2(0.86, Math.SQRT2) * 180) / Math.PI // the camera's usual height over the floor, in degrees
-const radians = (degrees) => (degrees * Math.PI) / 180
-
-const QUIET = 0x8e909c // the small dots of the things that are not in view: a mid grey, on white in both themes
 const STILL_AT = 7.3 // the moment a still frame shows (reduced motion, pictures)
+const RECORD = [0.36, 0.06, 0.24] // one record: a small card (width, thickness, depth)
 const NARROW = 400 // a model under this many pixels wide is a small one: it shows fewer words
-const lerp = (a, b, t) => a + (b - a) * t
-/** Where an answer's label goes, so that it never covers its own object at any size: under
- *  the near edge of the stand for the two objects in front (`side` 1), over the top of the
- *  two behind (`side` -1). `reach` is the stand's radius, `height` the object's. */
-const labelFor = (f, x, y, z, reach, height) => {
-  const front = x + z > 0
-  f.side = front ? 1 : -1
-  if (front) f.anchor.set(x + reach * 0.7, y, z + reach * 0.7)
-  else f.anchor.set(x - 0.2, y + height, z - 0.2)
-}
-
-/** The pieces every scene is built from. Each solid casts and takes shadow and carries its
- *  own hairline edges; `y` is always the height of a piece's underside. */
-function pieces(m) {
-  const solid = (geometry, x, y, z, material = m.solid, edges = m.edge) => {
-    const mesh = new Mesh(geometry, material)
-    mesh.position.set(x, y, z)
-    mesh.castShadow = true
-    mesh.receiveShadow = true
-    if (edges) mesh.add(new LineSegments(new EdgesGeometry(geometry, 28), edges))
-    return mesh
-  }
-  const box = (w, h, d, x, y, z, material, edges) => solid(new BoxGeometry(w, h, d), x, y + h / 2, z, material, edges)
-  const drum = (r, h, x, y, z, material, edges) => solid(new CylinderGeometry(r, r, h, 56), x, y + h / 2, z, material, edges)
-  const ball = (r, x, y, z, material) => solid(new SphereGeometry(r, 40, 28), x, y + r, z, material, null)
-  /** A person, as a game piece: a tapered body and a round head. */
-  const pawn = (x, y, z, material, edges) => {
-    const group = new Group()
-    group.add(solid(new CylinderGeometry(0.09, 0.2, 0.46, 32), 0, 0.23, 0, material, edges))
-    group.add(ball(0.15, 0, 0.44, 0, material))
-    group.position.set(x, y, z)
-    return group
-  }
-  const line = (points, material) => new Line(new BufferGeometry().setFromPoints(points.map((p) => new Vector3(...p))), material)
-  const ring = (r, y, material, steps = 96) =>
-    line(
-      Array.from({ length: steps + 1 }, (_, i) => [Math.cos((i / steps) * Math.PI * 2) * r, y, Math.sin((i / steps) * Math.PI * 2) * r]),
-      material,
-    )
-  return { solid, box, drum, ball, pawn, line, ring }
-}
-
-/** One answer's part of the model: its own material, so it can turn coral and rise alone. */
-function part(palette) {
-  const material = new MeshLambertMaterial({ color: palette.solid })
-  const link = new LineBasicMaterial({ color: palette.link, transparent: true, opacity: palette.linkOpacity })
-  const group = new Group()
-  return { material, link, group, anchor: new Vector3(), side: 0, rise: LIFT }
-}
 
 // ---------- scene 1: the stack ----------
 
@@ -171,8 +127,8 @@ function buildStack(world, m, palette, p) {
       world.add(block)
     }
   }
-  // the records, kept in step: a field of dots
-  const dots = new InstancedMesh(new CylinderGeometry(0.13, 0.13, 0.05, 24), m.dot, 81)
+  // the records, kept in step: rows of small pale cards
+  const dots = new InstancedMesh(new BoxGeometry(...RECORD), m.dot, 81)
   const at = new Matrix4()
   let n = 0
   for (let i = 0; i < 9; i += 1) {
@@ -345,8 +301,6 @@ function buildMirror(world, m, palette, p) {
 
 // ---------- the second set: one twin, three views ----------
 
-const diamond = (reach) => [[reach, 0], [0, reach], [-reach, 0], [0, -reach]]
-
 /** The four things every model of the second set shows, each as [how to build it, its height]. */
 const things = (p) => [
   // leads: people on their way in
@@ -362,15 +316,6 @@ const things = (p) => [
   // cash: a stack of coins
   [(g, mat, edge) => [0, 1, 2, 3].forEach((i) => g.add(p.drum(0.36, 0.1, i === 3 ? 0.08 : 0, 0.07 + i * 0.125, 0, mat, edge))), 0.62],
 ]
-
-/** Moves point `index` of a line that was made with p.line(). */
-const movePoint = (line, index, point) => {
-  line.geometry.attributes.position.setXYZ(index, point.x, point.y, point.z)
-  line.geometry.attributes.position.needsUpdate = true
-}
-
-/** Squash and stretch: a thing gets taller and thinner by `x` (or shorter and wider, below 0). */
-const bump = (object, x, base = 1) => object.scale.set(base * (1 - x * 0.5), base * (1 + x), base * (1 - x * 0.5))
 
 /** The stack. Each click on it explains one more thing about the twin:
  *    0  everything becomes an object: the three layers sit tight as one block, and quiet dots
@@ -425,10 +370,10 @@ function buildLayers(world, m, palette, p, kit) {
     return block
   })
 
-  // the records: a field of dots, a few of them lit for the thing in view
+  // the records: rows of small pale cards, a few of them lit for the thing in view
   const DOTS = 9
   const SPREAD = 0.62
-  const dots = new InstancedMesh(new CylinderGeometry(0.13, 0.13, 0.05, 24), m.plain, DOTS * DOTS)
+  const dots = new InstancedMesh(new BoxGeometry(...RECORD), m.plain, DOTS * DOTS)
   const at = new Matrix4()
   const dotOwner = []
   const dotAt = []
@@ -1291,7 +1236,7 @@ function buildHandoff(world, m, palette, p, kit) {
   return built
 }
 
-const BUILDERS = { stack: buildStack, graph: buildGraph, mirror: buildMirror, layers: buildLayers, answers: buildAnswers, handoff: buildHandoff }
+const BUILDERS = { stack: buildStack, graph: buildGraph, mirror: buildMirror, layers: buildLayers, answers: buildAnswers, handoff: buildHandoff, day: buildDay, shop: buildShop }
 
 /** A faint floor grid that fades out with distance, so the model stands in open space. */
 function floorGrid(palette) {
@@ -1319,17 +1264,18 @@ function floorGrid(palette) {
 /**
  * Draws one scene into a canvas.
  * @param {HTMLCanvasElement} canvas
- * @param {{ kind: 'stack'|'graph'|'mirror'|'layers'|'answers'|'handoff', theme: 'light'|'dark', focus: number, still?: boolean,
+ * @param {{ kind: 'stack'|'graph'|'mirror'|'layers'|'answers'|'handoff'|'day'|'shop', theme: 'light'|'dark', focus: number, still?: boolean, data?: object,
  *           onLayout?: (points: object[], notes: object[], words: object[]) => void }} options
  *   `still` draws single frames with no motion (reduced motion, screenshots);
+ *   `data` is what a model shows that comes from the page's words (the hours of the day's jobs);
  *   `onLayout` gets, in CSS pixels, where each answer's label belongs: `side` 1 hangs it
  *   under that point, -1 stands it over the point, 0 centres it on the point. `notes` are
  *   the points where a model's captions end (the names of the stack's layers), each with
- *   `shown` from 0 to 1. A label of the second set comes with `dx`, `dy` instead of `side`:
+ *   `shown` from 0 to 1 (with `dx`, `dy` a caption lies that way from its point). A label of the second set comes with `dx`, `dy` instead of `side`:
  *   the point is on the edge of its thing's stand, and the label lies that way from it.
  *   `words` are where the words a view adds belong, each with `shown` from 0 to 1.
  */
-export function createTwinScene(canvas, { kind, theme, focus = 0, still = false, onLayout }) {
+export function createTwinScene(canvas, { kind, theme, focus = 0, still = false, data, onLayout }) {
   let palette = PALETTES[theme] || PALETTES.light
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
   renderer.shadowMap.enabled = true
@@ -1356,8 +1302,8 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     pane: new MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: palette.pane, side: DoubleSide, depthWrite: false }),
   }
   // what the second set of models moves with (motion.js): dots, rings, springs, curves
-  const kit = { flow: new Flow(world, { accent: palette.accent, quiet: QUIET }), ripples: new Ripples(world, palette.accent), Route, Spring, drift, easeOut, inOut, outBack, rng, settle, stage }
-  const built = (BUILDERS[kind] || buildStack)(world, m, palette, pieces(m), kit)
+  const kit = { flow: new Flow(world, { accent: palette.accent, bead: palette.bead }), ripples: new Ripples(world, palette.accent), Route, Spring, drift, easeOut, inOut, outBack, rng, settle, stage }
+  const built = (BUILDERS[kind] || buildStack)(world, m, palette, pieces(m), kit, data)
 
   const hemi = new HemisphereLight(palette.sky, palette.floor, palette.hemi)
   const sun = new DirectionalLight(0xffffff, palette.sun)
@@ -1509,7 +1455,7 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   }
   // what `onLayout` is given: the same lists and objects every frame, filled in again
   const labelAt = built.focus.map(() => ({}))
-  const noteAt = (built.notes || []).map(() => ({}))
+  const noteAt = (built.notes || []).map((point) => (point.dx === undefined ? {} : { dx: point.dx, dy: point.dy }))
   const wordAt = (built.callouts || []).map((c) => ({ under: c.under }))
   const layout = () => {
     if (!onLayout || !width) return
@@ -1519,6 +1465,8 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
       else onScreenAt(f.anchor, f.rise * risen[i].x, labelAt[i]).side = f.side
       // a view about one thing alone (`hush`) keeps the label of that thing only
       labelAt[i].shown = 1 - (built.hush || 0) * (1 - amount[i])
+      // a model may put a number on a label (what is waiting there)
+      if (built.badge) labelAt[i].badge = built.badge(i)
     })
     ;(built.notes || []).forEach((point, i) => {
       const shown = built.notesShown ?? 1
@@ -1530,7 +1478,8 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     ;(built.callouts || []).forEach((c, i) => {
       const one = c.only ?? (width < NARROW ? c.narrow : undefined)
       // (they come last in a move to their view, and go first in a move away from it)
-      onScreenAt(c.at, 0, wordAt[i]).shown = stage(weight[c.view], 0.74, 1) * (one === undefined ? 1 : amount[one])
+      // (`when` is a word's own part in the story of its view)
+      onScreenAt(c.at, 0, wordAt[i]).shown = stage(weight[c.view], 0.74, 1) * (one === undefined ? 1 : amount[one]) * (c.when ? c.when() : 1)
     })
     onLayout(labelAt, noteAt, wordAt)
   }
@@ -1550,7 +1499,7 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   let turned = 0 // and where it has got to: it follows with some weight
   let tipped = 0
   const pressed = new Spring(230, 13) // a click on the model: it gives a little and comes back
-  const draw = (dt) => {
+  const draw = (dt, unseen = false) => {
     const ease = 1 - Math.exp(-dt * 9)
     let moving = false
     amount.forEach((a, i) => {
@@ -1588,8 +1537,10 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     built.update?.({ index, time: clock, still, ease, dt: still ? 0 : dt, amount })
     kit.flow.update(clock, still, dt)
     kit.flow.end()
+    built.light?.(sun, hemi, palette) // a model may have a light of its own
     if (still) kit.ripples.clear()
     else kit.ripples.update(dt)
+    if (unseen) return moving
     renderer.render(scene, camera)
     layout()
     return moving
@@ -1600,6 +1551,7 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
   let frame = 0
   let last = 0
   let onScreen = true
+  let held = false // for tests: the loop stands still and the model is moved by hand (`run`)
   const tick = (now) => {
     frame = 0
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016)
@@ -1609,7 +1561,7 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
     wake()
   }
   const wake = () => {
-    if (still) return
+    if (still || held) return
     if (!frame && onScreen && !document.hidden) frame = requestAnimationFrame(tick)
   }
   const sleep = () => {
@@ -1666,11 +1618,24 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
       stoodBack = 1
       return most
     },
+    /** For tests: stops the loop, moves the model on by `seconds` and draws the frame it ends on. */
+    run(seconds) {
+      held = true
+      sleep()
+      const frames = Math.max(1, Math.round(seconds * 30))
+      for (let n = 1; n <= frames; n += 1) {
+        time += 1 / 30
+        draw(1 / 30, n < frames)
+      }
+    },
     /** How many views the model has. */
     views: views.length,
-    /** The words each view adds to the model: for every one, its view and its place in that
-     *  view's list. `onLayout` gets their positions in this order. */
-    callouts: (built.callouts || []).map((c, i, all) => ({ view: c.view, n: all.slice(0, i).filter((other) => other.view === c.view && other.only === undefined).length, only: c.only })),
+    /** Whether a click on the model means something to it. */
+    turns: views.length > 1 || Boolean(built.turns),
+    /** The words each view adds to the model: for every one, its view and which word of that
+     *  view's list it shows (`word` where the model says so, else the thing it belongs to,
+     *  else its turn). `onLayout` gets their positions in this order. */
+    callouts: (built.callouts || []).map((c, i, all) => ({ view: c.view, n: c.word ?? c.only ?? all.slice(0, i).filter((other) => other.view === c.view && other.only === undefined).length })),
     /** Move to view `i`: the camera and the model's pose glide there. */
     setView(i) {
       const next = ((i % views.length) + views.length) % views.length
@@ -1705,7 +1670,7 @@ export function createTwinScene(canvas, { kind, theme, focus = 0, still = false,
       m.link.color.set(palette.link)
       m.link.opacity = palette.linkOpacity
       m.pane.opacity = palette.pane
-      kit.flow.setColors(palette.accent, QUIET)
+      kit.flow.setColors(palette.accent, palette.bead)
       hemi.color.set(palette.sky)
       hemi.groundColor.set(palette.floor)
       hemi.intensity = palette.hemi

@@ -22,12 +22,16 @@ const prefersStill = () => window.matchMedia('(prefers-reduced-motion: reduce)')
  *   `first` marks the model of the first screen: its picture loads before anything else.
  *   `view` is the step in sight; `words[view]` are the words that step writes on the model.
  *   `turn` says what a click does (for a screen reader); the tap mark in the corner beckons while `hint` is on.
+ *   `numbers` gives each label a small number, which the scene keeps (what is waiting there).
+ *   `data` is handed to the scene (see its file).
+ *   `onLive` is told once, when the 3D model has taken the place of its picture.
  */
-export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesUnder = false, first = false, view = 0, words = [], turn = '', hint = false, onTurn, onPick, description }) {
+export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesUnder = false, first = false, view = 0, words = [], turn = '', hint = false, numbers = false, data, onLive, onTurn, onPick, description }) {
   const canvas = useRef(null)
   const tags = useRef([])
   const captions = useRef([])
   const marks = useRef([])
+  const counts = useRef([])
   const scene = useRef(null)
   const [live, setLive] = useState(false)
   const [marked, setMarked] = useState([]) // which words the scene has places for
@@ -79,6 +83,11 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesU
         const clear = gone ? 0 : point.shown ?? 1
         set(tag, 'opacity', clear.toFixed(2).replace(/\.?0+$/, ''))
         set(tag, 'pointerEvents', clear < 0.5 ? 'none' : '')
+        const count = counts.current[i]
+        if (count && point.badge !== undefined && count.textContent !== point.badge) {
+          count.textContent = point.badge
+          count.classList.toggle('is-clear', point.badge === '✓')
+        }
         const [halfW, halfH] = sizes.tags[i]
         let x = point.x
         let y = point.y
@@ -100,7 +109,14 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesU
       ends.forEach((point, i) => {
         const caption = captions.current[i]
         if (!caption) return
-        if (under.current) {
+        if ('dx' in point) {
+          // the point is on the edge of the model: the caption lies beyond it
+          const halfW = (sizes.captions[i] - 12) / 2
+          const halfH = sizes.captionHeight / 2
+          const x = Math.max(halfW + 2, Math.min(sizes.width - halfW - 2, point.x + point.dx * (halfW + 7)))
+          const y = Math.max(halfH + 2, Math.min(sizes.height - halfH - 2, point.y + point.dy * (halfH + 7)))
+          set(caption, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`)
+        } else if (under.current) {
           const halfW = (sizes.captions[i] - 12) / 2
           const x = Math.max(halfW + 2, Math.min(sizes.width - halfW - 2, point.x))
           const y = Math.min(sizes.height - sizes.captionHeight - 2, point.y + 6)
@@ -137,12 +153,14 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesU
           theme: latest.current.theme,
           focus: latest.current.focus,
           still: prefersStill(),
+          data,
           onLayout: place,
         })
         // for `npm run shots`, which saves each model's picture from here
         window.__twins = { ...window.__twins, [name]: scene.current }
         setMarked(scene.current.callouts)
         setLive(true)
+        onLive?.()
       })
       .catch(() => {
         // no WebGL, or the file did not arrive: the poster stays
@@ -179,7 +197,7 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesU
   useEffect(() => {
     stale.current = true
   }, [focus, view, marked, words])
-  const canTurn = live && onTurn && scene.current?.views > 1
+  const canTurn = live && onTurn && scene.current?.turns
 
   return (
     <div className={live ? 'twin-stage is-live' : 'twin-stage'} data-twin={name}>
@@ -215,13 +233,13 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesU
         {marked.map((mark, i) => (
           <span
             className="twin-word"
-            key={`${mark.view}-${mark.only ?? mark.n}`}
+            key={i}
             style={{ opacity: 0 }}
             ref={(node) => {
               marks.current[i] = node
             }}
           >
-            {(words[mark.view] || [])[mark.only ?? mark.n] ?? (words[mark.view] || [])[0] ?? ''}
+            {(words[mark.view] || [])[mark.n] ?? (words[mark.view] || [])[0] ?? ''}
           </span>
         ))}
         {labels.map((label, i) => (
@@ -232,10 +250,18 @@ export function TwinStage({ kind, name, theme, focus, labels, notes = [], notesU
             ref={(node) => {
               tags.current[i] = node
             }}
-            className={i === focus ? 'twin-tag is-on' : 'twin-tag'}
+            className={`twin-tag${i === focus ? ' is-on' : ''}${numbers ? ' has-count' : ''}`}
             onClick={() => onPick(i)}
           >
             {label}
+            {numbers && (
+              <span
+                className="twin-count"
+                ref={(node) => {
+                  counts.current[i] = node
+                }}
+              />
+            )}
           </button>
         ))}
       </div>

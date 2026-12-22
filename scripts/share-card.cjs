@@ -5,9 +5,11 @@
 //
 //   npm run build && npm run card
 //
-// It writes the file live.json names as `shareImage` (in public/, so the next build
-// carries it). Platforms keep a card by its address: to change the card, give it a new
-// file name in live.json (og-home-2.png), run this, and build and place the live page.
+// It writes the file live.json names as the homepage's `shareImage` (in public/, so the
+// next build carries it). Name another page of live.json to draw that page's card instead:
+// `npm run card -- digital-twin`. Platforms keep a card by its address: to change a card,
+// give it a new file name in live.json (og-home-3.png), run this, and build and place the
+// live page.
 //
 // It needs Playwright, as `npm run shots` does:
 //   npm install --no-save playwright && npx playwright install chromium
@@ -26,12 +28,17 @@ try {
 const root = join(__dirname, '..')
 const dist = join(root, 'dist')
 const live = JSON.parse(readFileSync(join(root, 'live.json'), 'utf8'))
-// the card shows the homepage: the first page of live.json
-const shown = live.pages[0].page
+// the card shows the homepage, or the page of live.json that was named
+const entry = live.pages.find((item) => item.name === (process.argv[2] || 'home'))
+if (!entry) {
+  console.error(`Not a page of live.json: ${process.argv[2]}`)
+  process.exit(1)
+}
+const shown = entry.page
 const page = shown.split('/')
-const folder = { versions: 'v', industries: 'i', twins: 't' }[page[0]]
+const folder = { homepage: 'h', versions: 'v', industries: 'i', twins: 't' }[page[0]]
 const slug = page[1].replace(/^\d+-/, '').replace(/\.md$/, '')
-const target = join(root, 'public', live.shareImage.split('?')[0])
+const target = join(root, 'public', entry.shareImage.split('?')[0])
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain', '.webp': 'image/webp' }
 
 if (!existsSync(join(dist, folder, slug, 'index.html'))) {
@@ -61,10 +68,15 @@ const { readCopy } = (() => {
 })()
 const copy = { ...readCopy(readFileSync(join(root, 'content/home.md'), 'utf8')), ...readCopy(readFileSync(join(root, 'content', shown), 'utf8')) }
 const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const heading = escape(copy['hero.heading']).replace(/\*([^*]+)\*/g, '<em>$1</em>')
+// (each sentence of the headline starts a line of its own, as on the page)
+const heading = escape(copy['hero.heading'])
+  .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+  .split(/(?<=[.?!])\s+/)
+  .map((sentence) => `<span>${sentence}</span>`)
+  .join(' ')
 // the line under the headline: the last sentence of the page's opening paragraph
 const sub = escape(copy['hero.sub'].split(/(?<=\.)\s+/).pop())
-const address = live.siteUrl.replace(/^https?:\/\//, '')
+const address = (live.siteUrl + entry.path).replace(/^https?:\/\//, '').replace(/\/$/, '')
 
 const server = createServer((request, response) => {
   let path = join(dist, decodeURIComponent(new URL(request.url, 'http://localhost').pathname))
@@ -85,17 +97,15 @@ const card = (model) => `<!doctype html><html><head><meta charset="utf-8"><style
       #f4f4f7; }
   .mark { position: absolute; left: 72px; top: 56px; font-weight: 650; font-size: 27px; letter-spacing: -0.01em; }
   .mark i, em { font-style: normal; color: #ff5a48; }
-  .eyebrow { position: absolute; left: 72px; top: 150px; display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-  .eyebrow::before { content: ''; width: 12px; height: 12px; border-radius: 99px; background: #ff5a48; }
-  h1 { position: absolute; left: 72px; top: 196px; width: 600px; font-family: 'Inter Display', 'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 76px; line-height: 0.98; letter-spacing: -0.035em; font-weight: 800; }
-  p { position: absolute; left: 72px; top: 446px; width: 520px; font-size: 28px; line-height: 1.3; color: #5e5e66; font-weight: 450; }
+  .words { position: absolute; left: 72px; top: 116px; bottom: 92px; width: 560px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+  h1 { font-family: 'Inter Display', 'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 70px; line-height: 1; letter-spacing: -0.035em; font-weight: 800; }
+  h1 span { display: block; text-wrap: balance; }
+  p { width: 520px; font-size: 28px; line-height: 1.3; color: #5e5e66; font-weight: 450; }
   .url { position: absolute; left: 72px; bottom: 50px; color: #8a8a92; font-size: 22px; font-weight: 550; }
   img { position: absolute; right: -12px; top: 36px; width: 600px; }
 </style></head><body><div id="card">
   <div class="mark">${escape(copy['header.brand'])}<i>_</i></div>
-  <div class="eyebrow">${escape(copy['twin.eyebrow'] || '')}</div>
-  <h1>${heading}</h1>
-  <p>${sub}</p>
+  <div class="words"><h1>${heading}</h1><p>${sub}</p></div>
   <div class="url">${escape(address)}</div>
   <img src="${model}" alt="">
 </div></body></html>`

@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { GlassCard } from '@/components/liquid-glass'
 import { setupAnalytics, track } from './analytics.js'
-import { ANSWERS, TWIN_JOBS, TWIN_PARTS, TWIN_STEPS } from './content-keys.js'
+import { ANSWERS, TWIN_JOBS, TWIN_PARTS } from './content-keys.js'
 import { listOf } from './copy.js'
 import { Header, useTheme } from './Header.jsx'
+import { ThingMark } from './marks.jsx'
 import { Book, BookButton, Faq, Logos, Proof, SiteFooter, Steps, useTabSize } from './sections.jsx'
 import { has, rich, t, version } from './site.jsx'
+import { StepText, stepsOf } from './steps.jsx'
 import { Swap } from './Swap.jsx'
 import { ThingSwitch } from './ThingSwitch.jsx'
 import { TwinStage } from './twin/TwinStage.jsx'
+import { Day, Inside, Limits, Works } from './TwinWorks.jsx'
 
 /** A small isometric mark for each part of the twin: one thing, two linked, one acted on. */
 function PartMark({ index }) {
@@ -59,36 +62,6 @@ function Parts() {
   )
 }
 
-/** The words of a model that explains itself in steps, read from the page's copy under
- *  `prefix` (twin, ask or work): one sentence per step, and the words each step writes on
- *  the model itself. A model with no steps has none. */
-function stepsOf(prefix) {
-  if (!has(`${prefix}.step_1`)) return { texts: [], words: [] }
-  return {
-    texts: TWIN_STEPS.map((n) => t(`${prefix}.step_${n}`)),
-    words: TWIN_STEPS.map((n) => (has(`${prefix}.step_${n}.words`) ? listOf(t(`${prefix}.step_${n}.words`)) : [])),
-  }
-}
-
-/** The sentence for the step in sight, with its place among the steps. It sits right under
- *  its model. Each sentence is on the page at once (Swap), so a longer one never moves what
- *  is under it. */
-function StepText({ texts, view, className }) {
-  if (!texts.length) return null
-  return (
-    <Swap keys={texts.map((_, i) => String(i))} current={String(view)} className={className} moved>
-      {(i) => (
-        <p>
-          <span className="step-count">
-            {Number(i) + 1}/{texts.length}
-          </span>
-          {texts[Number(i)]}
-        </p>
-      )}
-    </Swap>
-  )
-}
-
 /** What the twin does: "ask it" and "let it work", each with its own model. Right under a
  *  model is the sentence for the step it shows (a click on the model goes to the next), then
  *  its own switch: a card shows the thing picked on that card and no other. */
@@ -118,7 +91,7 @@ function Jobs({ theme, picks, pick, steps, turn, turned }) {
             <div aria-live="polite">
               <StepText texts={steps[job].texts} view={steps[job].view} className="job-line" />
             </div>
-            <ThingSwitch marks label={`${t(`${job}.title`)}: ${t('jobs.pick')}`} size="sm" value={picks[job]} onChange={(value) => pick(job, value)} />
+            <ThingSwitch Mark={ThingMark} label={`${t(`${job}.title`)}: ${t('jobs.pick')}`} size="sm" value={picks[job]} onChange={(value) => pick(job, value)} />
             <Swap keys={ANSWERS.map(String)} current={picks[job]} itemClass="job-copy" moved>
               {(n) => (
                 <>
@@ -217,7 +190,7 @@ export default function TwinPage() {
               <p className="hero-question" id="hero-question">
                 {t('hero.question')}
               </p>
-              <ThingSwitch className="hero-tabs" marks={has('jobs.pick')} label={t('hero.question')} size={tabSize} value={answer} onChange={(value) => pick('twin', value)} />
+              <ThingSwitch className="hero-tabs" Mark={has('jobs.pick') ? ThingMark : undefined} label={t('hero.question')} size={tabSize} value={answer} onChange={(value) => pick('twin', value)} />
             </div>
 
             <div className="twin-ask">
@@ -255,9 +228,19 @@ export default function TwinPage() {
           </div>
         </section>
 
-        <Steps />
+        {has('works.heading') && (
+          <>
+            <Works />
+            <Day theme={theme} />
+            <Inside />
+            <Limits />
+          </>
+        )}
 
-        <Proof />
+        {/* a page that has just shown ours goes on with who we are, then with yours */}
+        {has('works.heading') && <Proof />}
+        <Steps />
+        {!has('works.heading') && <Proof />}
 
         <Faq />
 

@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { faqOf } from './src/content-keys.js'
 import { readCopy, versionFromFile } from './src/copy.js'
 
 const escapeHtml = (text) =>
@@ -10,6 +11,9 @@ const escapeHtml = (text) =>
 
 const here = (path) => new URL(path, import.meta.url)
 const home = () => readCopy(readFileSync(here('./content/home.md'), 'utf8'))
+
+// Each folder of content/ is a kind of page, at an address of its own.
+const FOLDERS = { homepage: 'h', versions: 'v', industries: 'i', twins: 't' }
 
 // The live site shows pages of this repository at addresses of its own: live.json lists
 // them (the homepage, and /digital-twin/), and `npm run build:live` builds those alone (see
@@ -21,7 +25,7 @@ const livePages = () =>
     return {
       ...entry,
       file: name,
-      folder: { versions: 'v', industries: 'i', twins: 't' }[entry.page.split('/')[0]],
+      folder: FOLDERS[entry.page.split('/')[0]],
       own: readCopy(readFileSync(here(`./content/${entry.page}`), 'utf8'), name),
     }
   })
@@ -41,8 +45,8 @@ const pageHead = (isLive) => ({
 
 // One address per page. After the build, the control's index.html is copied to
 // v/<slug>/index.html for each file in content/versions/, to i/<slug>/index.html for each
-// file in content/industries/, to t/<slug>/index.html for each file in content/twins/, and
-// to versions/index.html for
+// file in content/industries/, to t/<slug>/index.html for each file in content/twins/, to
+// h/<slug>/index.html for each file in content/homepage/, and to versions/index.html for
 // the compare page: the same script and stylesheet, its own title and description, and on
 // <html> the version's name and the way back to the shared files.
 const versionPages = () => ({
@@ -72,7 +76,7 @@ const versionPages = () => ({
       mkdirSync(here(`./dist/${folder}/`), { recursive: true })
       writeFileSync(here(`./dist/${folder}/index.html`), html)
     }
-    for (const [source, folder] of [['versions', 'v'], ['industries', 'i'], ['twins', 't']]) {
+    for (const [source, folder] of Object.entries(FOLDERS)) {
       for (const name of readdirSync(here(`./content/${source}/`)).filter((file) => file.endsWith('.md'))) {
         const { slug, number } = versionFromFile(name)
         const own = readCopy(readFileSync(here(`./content/${source}/${name}`), 'utf8'), name)
@@ -116,10 +120,11 @@ const livePage = () => {
         const imageAlt = escapeHtml(entry.shareImageAlt || settings.shareImageAlt)
         // how far the page is from the top of the site, to reach the site's own site-config.js
         const up = '../'.repeat(entry.path.split('/').filter(Boolean).length) || './'
-        const questions = []
-        for (let n = 1; copy[`faq.question_${n}`]; n += 1) {
-          questions.push({ '@type': 'Question', name: copy[`faq.question_${n}`], acceptedAnswer: { '@type': 'Answer', text: copy[`faq.answer_${n}`] } })
-        }
+        const questions = faqOf(copy).map((n) => ({
+          '@type': 'Question',
+          name: copy[`faq.question_${n}`],
+          acceptedAnswer: { '@type': 'Answer', text: copy[`faq.answer_${n}`] },
+        }))
         const data = {
           '@context': 'https://schema.org',
           '@graph': [
@@ -129,7 +134,6 @@ const livePage = () => {
               name: organization.name,
               url: `${siteUrl}/`,
               description: organization.description,
-              areaServed: 'Music',
               founder: founders.map((person) => ({ '@id': `${siteUrl}/#${person.id}` })),
             },
             ...founders.map((person) => ({
@@ -175,7 +179,7 @@ const livePage = () => {
           .replace(/<!-- A test page:[^\n]*\n<meta name="robots"[^\n]*\n/, '')
           .replace(/<link rel="icon" href="\.\/favicon\.svg"[^\n]*\n/, '')
           .replace('src="./site-config.js"', `src="${up}site-config.js"`)
-          .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript><p>${escapeHtml(copy['page.description'])}</p><p>This page needs JavaScript. <a href="/secondbrain">${escapeHtml(copy['footer.secondbrain_link'])}</a></p></noscript>`)
+          .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript><p>${escapeHtml(copy['page.description'])}</p><p>This page needs JavaScript. You can still book: <a href="${settings.bookingUrl}">${escapeHtml(copy['cta.primary'])}</a>.</p></noscript>`)
           .replace('</head>', `${head.join('\n')}\n</head>`)
         if (/noindex/.test(html) || !html.includes('data-version=') || !html.includes(`src="${up}site-config.js"`)) {
           throw new Error(`The live page ${entry.name} was not written as expected: check index.html against livePage() in vite.config.js.`)

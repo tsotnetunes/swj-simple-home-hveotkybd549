@@ -8,12 +8,18 @@ import { fileURLToPath } from 'node:url'
 import {
   ANSWER_LETTERS,
   ANSWERS,
+  DAY_JOBS,
+  HOME_SCENES,
+  HOMEPAGE_KEYS,
+  HOMEPAGE_LETTERS,
+  isMoreFaq,
   repeatedKeys,
   TWIN_BASE_KEYS,
   TWIN_JOB_KEYS,
   TWIN_JOBS,
   TWIN_KEYS,
   TWIN_LAYOUTS,
+  TWIN_MORE_KEYS,
   TWIN_PART_KEYS,
   TWIN_SCENES,
   TWIN_STEP_WORDS,
@@ -62,7 +68,7 @@ const FORBIDDEN = [
   'royalty',
   'built systems for',
 ]
-const copyFiles = ['content/home.md', 'content/proof.md', ...files('content/versions'), ...files('content/industries'), ...files('content/twins')]
+const copyFiles = ['content/home.md', 'content/proof.md', ...files('content/versions'), ...files('content/industries'), ...files('content/twins'), ...files('content/homepage')]
 for (const path of copyFiles) {
   const text = read(path)
   for (const phrase of FORBIDDEN) {
@@ -89,12 +95,12 @@ const used = new Set([
   ...repeatedKeys(),
 ])
 for (const [, source] of sources) {
-  for (const [, key] of source.matchAll(/\b(?:t|rich)\(\s*'([^'`$]+)'\s*\)/g)) used.add(key)
+  for (const [, key] of source.matchAll(/\b(?:t|rich|sentences)\(\s*'([^'`$]+)'\s*\)/g)) used.add(key)
 }
 for (const key of used) {
-  if (!(key in copy) && !VERSION_ONLY.includes(key) && !TWIN_KEYS.includes(key)) fail(`The page asks for copy key "${key}", which content/home.md lacks.`)
+  if (!(key in copy) && !VERSION_ONLY.includes(key) && !TWIN_KEYS.includes(key) && !HOMEPAGE_KEYS.includes(key)) fail(`The page asks for copy key "${key}", which content/home.md lacks.`)
 }
-for (const key of Object.keys(copy)) if (!used.has(key)) fail(`content/home.md has "${key}", which the page never shows.`)
+for (const key of Object.keys(copy)) if (!used.has(key) && !isMoreFaq(key)) fail(`content/home.md has "${key}", which the page never shows.`)
 
 // ---------- 2. The proof list and the versions ----------
 
@@ -116,8 +122,11 @@ for (const key of Object.keys(results)) {
 }
 
 // A number on a version's page must already be in content/proof.md or content/home.md:
-// a new claim is approved there first. ("2am" is a time of day, not a claim.)
-const numbersIn = (text) => (text.replace(/\b2am\b/g, '').match(/\d[\d,.]*/g) || []).map((n) => n.replace(/[,.]+$/, ''))
+// a new claim is approved there first. ("2am" and "6:30am" are times of day, not claims.)
+const numbersIn = (text) => (text.replace(/\b\d{1,2}(:\d{2})?(am|pm)\b/g, '').match(/\d[\d,.]*/g) || []).map((n) => n.replace(/[,.]+$/, ''))
+// The four examples on the homepage are made up, and the page says so: their prices and
+// numbers are part of the example.
+const isExample = (key) => /^taps\.\d/.test(key)
 const knownNumbers = new Set(numbersIn(Object.values({ ...copy, ...results }).join(' ')))
 
 const proofOf = (pageCopy, where) => {
@@ -130,13 +139,31 @@ proofOf(copy, 'content/home.md')
 const lettersOf = (pageCopy) => ANSWERS.reduce((sum, n) => sum + (pageCopy[`answer.${n}.label`] || '').length, 0)
 if (lettersOf(copy) > ANSWER_LETTERS) fail(`content/home.md: the four answer labels hold ${lettersOf(copy)} letters; ${ANSWER_LETTERS} fit a phone.`)
 
-// product versions (content/versions/, at /v/), industry pages (content/industries/, at /i/)
-// and digital twin pages (content/twins/, at /t/)
+// The words of a model that explains itself in steps: as many as the scene has places for.
+const stepWords = (v, sceneKey, prefix) => {
+  const places = TWIN_STEP_WORDS[v.own[sceneKey]]
+  if (!places) fail(`${v.path}: ${sceneKey} must be a model that explains itself in steps (${Object.keys(TWIN_STEP_WORDS).join(', ')}).`)
+  for (const [n, want] of Object.entries(places || {})) {
+    const words = listOf(v.own[`${prefix}.step_${n}.words`])
+    if (words.length !== want) fail(`${v.path}: ${prefix}.step_${n}.words needs ${want} ${want === 1 ? 'entry' : 'entries'}, with commas between, and has ${words.length}.`)
+  }
+}
+const posters = (names) => {
+  for (const name of names) {
+    for (const theme of ['light', 'dark']) {
+      if (!existsSync(join(root, `public/twins/${name}-${theme}.webp`))) fail(`public/twins/${name}-${theme}.webp is missing: run \`npm run shots\`.`)
+    }
+  }
+}
+
+// product versions (content/versions/, at /v/), industry pages (content/industries/, at /i/),
+// digital twin pages (content/twins/, at /t/) and the homepage (content/homepage/, at /h/)
 const versions = []
 const pageFiles = [
   ...files('content/versions').sort().map((path) => [path, 'v']),
   ...files('content/industries').sort().map((path) => [path, 'i']),
   ...files('content/twins').sort().map((path) => [path, 't']),
+  ...files('content/homepage').sort().map((path) => [path, 'h']),
 ]
 for (const [path, folder] of pageFiles) {
   let own = {}
@@ -149,13 +176,21 @@ for (const [path, folder] of pageFiles) {
   }
   for (const key of VERSION_MUST_SET) if (!(key in own)) fail(`${path} must set "${key}".`)
   for (const key of Object.keys(own)) {
-    const twinKey = folder === 't' && TWIN_KEYS.includes(key)
-    if (!(key in copy) && !VERSION_ONLY.includes(key) && !twinKey) fail(`${path} sets "${key}", which the page has no place for.`)
+    const ownKey = (folder === 't' && TWIN_KEYS.includes(key)) || (folder === 'h' && HOMEPAGE_KEYS.includes(key))
+    if (!(key in copy) && !VERSION_ONLY.includes(key) && !ownKey && !isMoreFaq(key)) fail(`${path} sets "${key}", which the page has no place for.`)
   }
-  if (lettersOf(own) > ANSWER_LETTERS) fail(`${path}: the four answer labels hold ${lettersOf(own)} letters; ${ANSWER_LETTERS} fit a phone.`)
+  const letters = folder === 'h' ? HOMEPAGE_LETTERS : ANSWER_LETTERS
+  if (lettersOf(own) > letters) fail(`${path}: the four answer labels hold ${lettersOf(own)} letters; ${letters} fit a phone.`)
+  // the questions run from 1 without a gap, each with its answer
+  const page = { ...copy, ...own }
+  const asked = Object.keys(page).filter((key) => /^faq\.question_/.test(key)).map((key) => Number(key.split('_')[1])).sort((a, b) => a - b)
+  asked.forEach((n, i) => {
+    if (n !== i + 1) fail(`${path}: the questions must run from 1 without a gap (faq.question_${i + 1} is missing).`)
+    if (!(`faq.answer_${n}` in page)) fail(`${path}: faq.question_${n} has no answer.`)
+  })
   proofOf({ ...copy, ...own }, path)
   for (const [key, value] of Object.entries(own)) {
-    if (key === 'proof.lead' || key === 'proof.more') continue // ids, not words on the page
+    if (key === 'proof.lead' || key === 'proof.more' || isExample(key)) continue // ids, not words on the page; made-up examples
     for (const number of numbersIn(value)) {
       if (!knownNumbers.has(number)) fail(`${path} ${key}: the number ${number} is not in content/proof.md or content/home.md.`)
     }
@@ -164,7 +199,7 @@ for (const [path, folder] of pageFiles) {
 }
 const slugs = versions.map((v) => v.slug)
 const places = versions.map((v) => `${v.folder}/${v.number}`)
-if (new Set(slugs).size !== slugs.length) fail('Two pages share a name: every file in content/versions/, content/industries/ and content/twins/ needs its own.')
+if (new Set(slugs).size !== slugs.length) fail('Two pages share a name: every file in content/versions/, content/industries/, content/twins/ and content/homepage/ needs its own.')
 if (new Set(places).size !== places.length) fail('Two files in one content folder share a number.')
 for (const v of versions.filter((page) => page.folder === 'i')) {
   if (!('hero.tools' in v.own)) fail(`${v.path} must set "hero.tools", the line about the tools that industry uses.`)
@@ -176,22 +211,29 @@ for (const v of versions.filter((page) => page.folder === 't')) {
   const models = [['twin.scene', v.slug], ...(hasJobs ? TWIN_JOBS.map((job) => [`${job}.scene`, `${v.slug}-${job}`]) : [])]
   for (const [key] of models) if (!TWIN_SCENES.includes(v.own[key])) fail(`${v.path}: ${key} is one of ${TWIN_SCENES.join(', ')}.`)
   if (hasJobs && v.own['twin.layers'].split(',').length !== 3) fail(`${v.path}: twin.layers names the three layers, top to bottom, with commas between.`)
-  // the words a step writes on its model: as many as the scene has places for
-  for (const [sceneKey, prefix] of hasJobs ? [['twin.scene', 'twin'], ...TWIN_JOBS.map((job) => [`${job}.scene`, job])] : []) {
-    const places = TWIN_STEP_WORDS[v.own[sceneKey]]
-    if (!places) fail(`${v.path}: ${sceneKey} must be a model that explains itself in steps (${Object.keys(TWIN_STEP_WORDS).join(', ')}).`)
-    for (const [n, want] of Object.entries(places || {})) {
-      const words = (v.own[`${prefix}.step_${n}.words`] || '').split(',').map((word) => word.trim()).filter(Boolean)
-      if (words.length !== want) fail(`${v.path}: ${prefix}.step_${n}.words needs ${want} ${want === 1 ? 'entry' : 'entries'}, with commas between, and has ${words.length}.`)
-    }
+  if (hasJobs) {
+    stepWords(v, 'twin.scene', 'twin')
+    for (const job of TWIN_JOBS) stepWords(v, `${job}.scene`, job)
   }
   if (!TWIN_LAYOUTS.includes(v.own['twin.layout'])) fail(`${v.path}: twin.layout is one of ${TWIN_LAYOUTS.join(', ')}.`)
   if (!/digital twin/i.test(v.own['hero.heading'] || '')) fail(`${v.path}: a twin page's headline says "digital twin".`)
-  for (const [, name] of models) {
-    for (const theme of ['light', 'dark']) {
-      if (!existsSync(join(root, `public/twins/${name}-${theme}.webp`))) fail(`public/twins/${name}-${theme}.webp is missing: run \`npm run shots\`.`)
-    }
-  }
+  posters(models.map(([, name]) => name))
+  // the second half of a twin page: all of it, or none
+  if ('works.heading' in v.own) {
+    for (const key of TWIN_MORE_KEYS) if (!(key in v.own)) fail(`${v.path} must set "${key}".`)
+    for (const n of DAY_JOBS) if (!/^\d{1,2}:\d{2}(am|pm)$/.test(v.own[`day.${n}.time`] || '')) fail(`${v.path}: day.${n}.time is written like 6:30am.`)
+    if (listOf(v.own['day.quarters']).length !== 4) fail(`${v.path}: day.quarters names midnight, 6am, noon and 6pm.`)
+    if (listOf(v.own['day.words']).length !== 2) fail(`${v.path}: day.words holds two notes: who comes in at nine, and what is done by then.`)
+    if (!(Number(v.own['day.early']) <= Number(v.own['day.total']))) fail(`${v.path}: day.early (jobs before 9am) is a part of day.total.`)
+    posters([`${v.slug}-day`])
+  } else for (const key of TWIN_MORE_KEYS) if (key in v.own) fail(`${v.path} sets "${key}" without "works.heading".`)
+}
+for (const v of versions.filter((page) => page.folder === 'h')) {
+  for (const key of HOMEPAGE_KEYS) if (!(key in v.own)) fail(`${v.path} must set "${key}".`)
+  if (!HOME_SCENES.includes(v.own['model.scene'])) fail(`${v.path}: model.scene is one of ${HOME_SCENES.join(', ')}.`)
+  else stepWords(v, 'model.scene', 'model')
+  if (listOf(v.own['model.names']).length !== 2) fail(`${v.path}: model.names holds two names: the AI, and the owner.`)
+  posters([v.slug])
 }
 if (slugs.includes('home') || slugs.includes('versions')) fail('"home" and "versions" are taken: rename that version file.')
 
@@ -199,10 +241,11 @@ if (slugs.includes('home') || slugs.includes('versions')) fail('"home" and "vers
 
 const app = sources.map(([, source]) => source).join('\n')
 const count = (pattern) => (app.match(pattern) || []).length
-// one H1 on a version's page (App.jsx), a twin page (TwinPage.jsx) and the compare page (Versions.jsx)
+// one H1 on a version's page (App.jsx), the homepage (HomePage.jsx), a twin page (TwinPage.jsx)
+// and the compare page (Versions.jsx)
 for (const [path, source] of sources) {
   const found = (source.match(/<h1[\s>]/g) || []).length
-  const wanted = /\/(App|TwinPage|Versions)\.jsx$/.test(`/${path}`) ? 1 : 0
+  const wanted = /\/(App|HomePage|TwinPage|Versions)\.jsx$/.test(`/${path}`) ? 1 : 0
   if (found !== wanted) fail(`${path} should have ${wanted} H1, found ${found}.`)
 }
 const times = (path, id) => read(path).split(`id="${id}"`).length - 1
@@ -210,7 +253,7 @@ for (const id of ['book', 'my-cal-inline-30min', 'booking-fallback']) {
   const found = times('src/sections.jsx', id) + times('src/Booking.jsx', id)
   if (found !== 1) fail(`A page should have exactly one #${id}, found ${found}.`)
 }
-for (const path of ['src/App.jsx', 'src/TwinPage.jsx']) {
+for (const path of ['src/App.jsx', 'src/HomePage.jsx', 'src/TwinPage.jsx']) {
   if (times(path, 'main') !== 1) fail(`${path} should have exactly one #main.`)
 }
 const ids = new Set([...app.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]))
@@ -300,5 +343,5 @@ if (problems.length) {
   process.exit(1)
 }
 console.log(
-  `All checks passed: the control, ${versions.filter((v) => v.folder === 'v').length} product versions, ${versions.filter((v) => v.folder === 'i').length} industry pages and ${versions.filter((v) => v.folder === 't').length} digital twin pages, ${resultIds.size} results in the proof list, ${present.length} kit files, ${pages.length} pages built.`,
+  `All checks passed: the homepage, the control, ${versions.filter((v) => v.folder === 'v').length} product versions, ${versions.filter((v) => v.folder === 'i').length} industry pages and ${versions.filter((v) => v.folder === 't').length} digital twin pages, ${resultIds.size} results in the proof list, ${present.length} kit files, ${pages.length} pages built.`,
 )

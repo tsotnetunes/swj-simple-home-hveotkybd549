@@ -1,6 +1,6 @@
 // Which page this is, and its words. One build holds the control, every product version,
-// every industry page and every digital twin page; the address decides which one shows:
-// /v/<slug>/, /i/<slug>/ or /t/<slug>/ (set on
+// every industry page, every digital twin page and the homepage; the address decides which
+// one shows: /v/<slug>/, /i/<slug>/, /t/<slug>/ or /h/<slug>/ (set on
 // <html> by the build), or ?v=<slug> on the control's address, which also works with
 // `npm run dev`.
 import { HOME, shared } from './shared-copy.js'
@@ -37,6 +37,8 @@ export const ready =
     : null
 /** True on a digital twin page, which has its own first screen (TwinPage.jsx). */
 export const isTwinPage = () => version.folder === 't'
+/** True on the homepage for any small business (HomePage.jsx). */
+export const isHomePage = () => version.folder === 'h'
 /** The way back to the folder the control lives in: "./", "../" or "../../". */
 export const base = root.dataset.base || './'
 
@@ -48,12 +50,20 @@ export function t(key) {
   return version.copy[key]
 }
 
+const starred = (text) => text.split(/\*([^*]+)\*/).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))
+
 /** The same, with `*words*` set in italics. */
-export function rich(key) {
-  return t(key)
-    .split(/\*([^*]+)\*/)
-    .map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))
-}
+export const rich = (key) => starred(t(key))
+
+/** The same for a heading of two short sentences: where they do not fit one line, the
+ *  second starts a line of its own. (No pair of stars may hold two sentences.) */
+export const sentences = (key) =>
+  (t(key).match(/[^.?!]+[.?!]+\*?/g) || [t(key)]).flatMap((sentence, i) => [
+    i ? ' ' : '',
+    <span className="sentence" key={i}>
+      {starred(sentence.trim())}
+    </span>,
+  ])
 
 const config = window.SITE_CONFIG || {}
 /** A link to the full site: absolute while this page lives elsewhere, relative once it moves in. */

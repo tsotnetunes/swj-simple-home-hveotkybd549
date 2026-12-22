@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { setupAnalytics, track } from './analytics.js'
 import { Header, useTheme } from './Header.jsx'
-import { INDUSTRIES, TWINS, VERSIONS } from './all-pages.js'
+import { HOMEPAGES, INDUSTRIES, TWINS, VERSIONS } from './all-pages.js'
 import { file, pageOf, site, t } from './site.jsx'
 
 /** One page's card: a picture of its first screen, its name, headline, buyer and product. */
@@ -48,7 +48,7 @@ function Group({ title, pages }) {
   )
 }
 
-/** /versions/: the control, every product version, industry page and twin page side by side. The
+/** /versions/: the homepage, the control, every product version, industry page and twin page side by side. The
  *  pictures are made by `npm run shots`. */
 export default function Versions() {
   const [theme, setTheme] = useTheme()
@@ -69,6 +69,7 @@ export default function Versions() {
           <h1>{t('versions.heading')}</h1>
           <p className="compare-sub">{t('versions.sub')}</p>
 
+          <Group title={t('versions.group_home')} pages={HOMEPAGES} />
           <Group title={t('versions.group_product')} pages={VERSIONS} />
           <Group title={t('versions.group_industry')} pages={INDUSTRIES} />
           <Group title={t('versions.group_twin')} pages={TWINS} />

@@ -8,6 +8,7 @@ import { HOME, shared } from './shared-copy.js'
 const versionFiles = import.meta.glob('../content/versions/*.md', { query: '?raw', import: 'default', eager: true })
 const industryFiles = import.meta.glob('../content/industries/*.md', { query: '?raw', import: 'default', eager: true })
 const twinFiles = import.meta.glob('../content/twins/*.md', { query: '?raw', import: 'default', eager: true })
+const homeFiles = import.meta.glob('../content/homepage/*.md', { query: '?raw', import: 'default', eager: true })
 
 const pagesFrom = (files, folder) =>
   Object.entries(files)
@@ -20,5 +21,7 @@ export const VERSIONS = [HOME, ...pagesFrom(versionFiles, 'v')]
 export const INDUSTRIES = pagesFrom(industryFiles, 'i')
 /** Each digital twin page, in the order of its file name. */
 export const TWINS = pagesFrom(twinFiles, 't')
+/** The live homepage, and any other page of its kind. */
+export const HOMEPAGES = pagesFrom(homeFiles, 'h')
 
-export const findPage = (slug) => [...VERSIONS, ...INDUSTRIES, ...TWINS].find((v) => v.slug === slug)
+export const findPage = (slug) => [...HOMEPAGES, ...VERSIONS, ...INDUSTRIES, ...TWINS].find((v) => v.slug === slug)

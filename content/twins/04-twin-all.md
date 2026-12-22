@@ -13,6 +13,12 @@ heading is set in coral. The section heading holds non-breaking spaces, so "Ask 
 "Let it work." never split across lines. A click on a model moves it to its next step: each
 step has a sentence (twin.step_1 ...) and may write a few words on the model itself
 (twin.step_2.words ...). No em dashes.
+
+It takes the place of the live site's second brain page (secondbrain.md in
+johnvon23/ai-services), in the twin's own words. What that page says is in the sections from
+"A chatbot answers. A digital twin works." on: what a twin does that a chatbot does not, one
+real day of ours (Nova, at Futureproof), what it is made of, and the limits it works within.
+Every fact and number in them comes from that page, by way of content/proof.md.
 -->
 
 ## About this page (shown on the compare page only)
@@ -32,7 +38,7 @@ One model of the business that you can see, ask and put to work
 A digital twin of your music business: see it, ask it, let it work | Systems with Judgment
 
 <!-- copy:page.description -->
-A digital twin is one living model of your students, leads, support and revenue, built from the tools you already use. See it, ask it, and let it do the busywork. Free 30-minute session.
+One living model of your music business, built from the tools you already use. See it, ask it, let it work, and look inside the one that runs our own school.
 
 ## The model in 3D
 
@@ -233,7 +239,270 @@ It has the numbers ready.
 <!-- copy:work.4.body -->
 Revenue and ad spend are pulled and checked overnight, before you log in.
 
+## A chatbot answers, a twin works
+
+<!-- copy:works.heading -->
+A chatbot answers. *A digital twin works.*
+
+<!-- copy:works.sub -->
+We know, because we run one. Ours is called Nova, and it runs Futureproof Music School.
+
+<!-- copy:works.1.chat -->
+A chatbot forgets.
+
+<!-- copy:works.1.heading -->
+It knows your business.
+
+<!-- copy:works.1.body -->
+Your rules, your history, your numbers, and who decides what. It reads them before every job, and they stay when people leave.
+
+<!-- copy:works.1.proof -->
+570+ memory entries, 30 operating rules
+
+<!-- copy:works.2.chat -->
+A chatbot waits to be asked.
+
+<!-- copy:works.2.heading -->
+It works on a clock.
+
+<!-- copy:works.2.body -->
+Nobody has to remember to ask. The recurring work is done before anyone logs in.
+
+<!-- copy:works.2.proof -->
+45 jobs a day, 30 of them before 9am
+
+<!-- copy:works.3.chat -->
+A chatbot hands you everything.
+
+<!-- copy:works.3.heading -->
+It knows what needs you.
+
+<!-- copy:works.3.body -->
+You read three lines, not thirty pages. The detail waits in a report for whoever needs it.
+
+<!-- copy:works.3.proof -->
+One morning brief, one ask at most
+
+<!-- copy:works.4.chat -->
+A chatbot repeats its mistakes.
+
+<!-- copy:works.4.heading -->
+It gets better every night.
+
+<!-- copy:works.4.body -->
+Every mistake becomes a rule. A correction on Tuesday is standing policy by Wednesday.
+
+<!-- copy:works.4.proof -->
+A review of the whole day, every night at 2:00am
+
+<!-- copy:works.proof_label -->
+Ours:
+
+## One day
+
+<!-- copy:day.heading -->
+It works *while you sleep.*
+
+<!-- copy:day.sub -->
+One weekday of ours at Futureproof, Pacific time. Pick a job, or let the day run.
+
+<!-- copy:day.scene -->
+day
+
+<!-- copy:day.turn -->
+Click the clock for the next job
+
+<!-- copy:day.quarters -->
+midnight, 6am, noon, 6pm
+
+<!-- copy:day.words -->
+9am: the team logs in, 30 jobs done
+
+<!-- copy:day.total -->
+45
+
+<!-- copy:day.early -->
+30
+
+<!-- copy:day.picture -->
+A white 3D model of a day as a clock face, once round from midnight to midnight. A coral hand points at the job in hand. Every job before it stands there as a finished sheet with a tick, and most of the pegs round the edge are coral before the team logs in at 9am.
+
+<!-- copy:day.play -->
+Let the day run
+
+<!-- copy:day.pause -->
+Pause the day
+
+<!-- copy:day.1.time -->
+2:00am
+
+<!-- copy:day.1.job -->
+Reviews yesterday, updates its rules
+
+<!-- copy:day.2.time -->
+3:30am
+
+<!-- copy:day.2.job -->
+Finds bugs, applies safe fixes
+
+<!-- copy:day.3.time -->
+4:30am
+
+<!-- copy:day.3.job -->
+Checks on students and revenue
+
+<!-- copy:day.4.time -->
+6:30am
+
+<!-- copy:day.4.job -->
+Writes the morning brief
+
+<!-- copy:day.5.time -->
+6:33am
+
+<!-- copy:day.5.job -->
+Sends or drafts student nudges
+
+<!-- copy:day.6.time -->
+8:33am
+
+<!-- copy:day.6.job -->
+Sweeps the live apps for errors
+
+<!-- copy:day.7.time -->
+1:00pm
+
+<!-- copy:day.7.job -->
+Repairs what failed this morning
+
+<!-- copy:day.8.time -->
+11:55pm
+
+<!-- copy:day.8.job -->
+Writes the daily note
+
+<!-- copy:day.week -->
+Sundays: a strategy report and a team digest. Mondays: exactly one proposal.
+
+## What is inside
+
+<!-- copy:inside.heading -->
+What is inside.
+
+<!-- copy:inside.sub -->
+No custom model. A leading AI model, and one tidy folder of plain files that you can open and read.
+
+<!-- copy:inside.reads.title -->
+It reads
+
+<!-- copy:inside.reads.items -->
+Payments, Course platform, Ads and analytics, Email and community, Task board
+
+<!-- copy:inside.holds.title -->
+It holds
+
+<!-- copy:inside.holds.1.name -->
+Your rules
+
+<!-- copy:inside.holds.1.body -->
+How you work, in plain words. Every job starts by reading them.
+
+<!-- copy:inside.holds.2.name -->
+Its memory
+
+<!-- copy:inside.holds.2.body -->
+What happened, what is true, and how to do it.
+
+<!-- copy:inside.holds.3.name -->
+One true number
+
+<!-- copy:inside.holds.3.body -->
+For revenue, churn and the rest. Nobody works one out by hand.
+
+<!-- copy:inside.holds.4.name -->
+Skills on a clock
+
+<!-- copy:inside.holds.4.body -->
+170+ named skills. Some run daily, the rest weekly or when you ask.
+
+<!-- copy:inside.gives.title -->
+It hands back
+
+<!-- copy:inside.gives.items -->
+Reports, Task cards, Email drafts, Repairs to its own tools, At most one message a day
+
+<!-- copy:inside.loop -->
+Every night it writes what it learned back into its memory and rules. Friday’s twin is better than Monday’s.
+
+## The limits
+
+<!-- copy:limits.heading -->
+You set *the limits.*
+
+<!-- copy:limits.sub -->
+An AI with access to your accounts is only useful if you can stop watching it. So it works from three lists.
+
+<!-- copy:limits.1.title -->
+On its own
+
+<!-- copy:limits.1.items -->
+Reminders and check-ins, Call follow-ups, Event invites, Reports
+
+<!-- copy:limits.2.title -->
+Asks you first
+
+<!-- copy:limits.2.items -->
+Emails that need judgment, Posts and clips, Anything that rests on a relationship
+
+<!-- copy:limits.3.title -->
+Never
+
+<!-- copy:limits.3.items -->
+Payments, Deletions, Pricing
+
+<!-- copy:limits.grow -->
+The first list starts short and grows one approval at a time.
+
+<!-- copy:limits.rules -->
+How it behaves
+
+<!-- copy:limits.rule_1 -->
+It checks before it claims.
+
+<!-- copy:limits.rule_2 -->
+It finds the cause before it fixes anything.
+
+<!-- copy:limits.rule_3 -->
+It asks you for one thing a day, at most.
+
+<!-- copy:limits.rule_4 -->
+If a tool breaks, it stops and says so.
+
+<!-- copy:limits.honest -->
+What it can’t do
+
+<!-- copy:limits.honest_1 -->
+It only remembers what is written down. That is also why you can check it.
+
+<!-- copy:limits.honest_2 -->
+It makes confident mistakes. Each of its rules exists because of one.
+
+<!-- copy:limits.honest_3 -->
+It doesn’t replace judgment. It brings things up, and you decide.
+
+<!-- copy:limits.quote -->
+“Memory records what was decided, not what was correct. My job is to pressure‑test past decisions, not validate them.”
+
+<!-- copy:limits.quote_by -->
+Nova, from its own rules
+
 ## How it works
+
+<!-- copy:how.heading -->
+How we’d build yours.
+
+<!-- copy:how.sub -->
+Ours took two years inside a live company. Yours won’t: the structure transfers.
 
 <!-- copy:how.step_2.body -->
 The parts of your business to model first, ranked by hours saved.
@@ -241,16 +510,28 @@ The parts of your business to model first, ranked by hours saved.
 <!-- copy:how.step_3.heading -->
 Pilot the first slice of your twin
 
+<!-- copy:how.step_4.heading -->
+Put ten jobs on a clock
+
+<!-- copy:how.step_4.when -->
+Live in 4 to 6 weeks
+
+<!-- copy:how.step_4.body -->
+Checks, reports and drafts, inside your accounts. Each kind of job earns more freedom as it proves itself.
+
 ## Proof
 
 <!-- copy:proof.heading -->
-We have built this picture before.
+We run one ourselves.
+
+<!-- copy:proof.sub -->
+Not a productivity bump. A different size of company, with the same headcount.
 
 <!-- copy:proof.lead -->
-layer343
+nova3x
 
 <!-- copy:proof.more -->
-truenumber, nova
+truenumber, layer343
 
 ## Questions
 
@@ -260,7 +541,28 @@ What is a digital twin, in plain words?
 <!-- copy:faq.answer_2 -->
 A living model of your business. It holds one record for each student, customer, product and order, kept in step with the tools you already use. You can ask it questions in plain words, and AI agents can do routine work in it. You keep your tools; nothing has to move.
 
+<!-- copy:faq.question_4 -->
+Do you replace staff?
+
+<!-- copy:faq.answer_4 -->
+No. Your team keeps the judgment, the money and the customer relationships.
+
+<!-- copy:faq.question_5 -->
+Do we need anyone technical on our side?
+
+<!-- copy:faq.answer_5 -->
+No. We build it and run it, or hand it over documented.
+
+<!-- copy:faq.question_6 -->
+What does it cost?
+
+<!-- copy:faq.answer_6 -->
+The working session and the opportunity map are free. The pilot is quoted after the map, once we know what to build first.
+
 ## Booking
+
+<!-- copy:book.heading -->
+See what your twin would do first.
 
 <!-- copy:book.body -->
 Thirty minutes, free. Walk us through your tools, the questions you can’t answer today and the jobs you would hand off. We’ll sketch the first slice of your twin, or tell you if it isn’t worth it.
